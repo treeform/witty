@@ -162,7 +162,9 @@
 
 </ul>
 <ul class="simple nested-toc-section">newVideoTerminal
-  <li><a class="reference" href="#newVideoTerminal%2Cint%2Cint%2Cint" title="newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true): VideoTerminal">newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true): VideoTerminal</a></li>
+  <li><a class="reference" href="#newVideoTerminal%2Cint%2Cint%2Cint" title="newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true;
+                 allowChecksums = false): VideoTerminal">newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true;
+                 allowChecksums = false): VideoTerminal</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">resize
@@ -616,8 +618,8 @@
   <dd>
     
     Prints the current terminal window inside a border.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L768" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L768" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L823" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L823" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -643,8 +645,8 @@
   <dd>
     
     Consumes arbitrary PTY chunks and returns all replies in order.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L675" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L675" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L717" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L717" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -653,11 +655,11 @@
 <div id="newVideoTerminal-procs-all">
   <div id="newVideoTerminal,int,int,int">
   <dt><pre><span class="Keyword">proc</span> <a href="#newVideoTerminal%2Cint%2Cint%2Cint"><span class="Identifier">newVideoTerminal</span></a><span class="Other">(</span><span class="Identifier">width</span><span class="Other">,</span> <span class="Identifier">height</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">;</span> <span class="Identifier">historyLimit</span> <span class="Other">=</span> <span class="DecNumber">0</span><span class="Other">;</span>
-                      <span class="Identifier">lineFeedReturns</span> <span class="Other">=</span> <span class="Identifier">true</span><span class="Other">)</span><span class="Other">:</span> <a href="#VideoTerminal"><span class="Identifier">VideoTerminal</span></a> {.
+                      <span class="Identifier">lineFeedReturns</span> <span class="Other">=</span> <span class="Identifier">true</span><span class="Other">;</span> <span class="Identifier">allowChecksums</span> <span class="Other">=</span> <span class="Identifier">false</span><span class="Other">)</span><span class="Other">:</span> <a href="#VideoTerminal"><span class="Identifier">VideoTerminal</span></a> {.
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">WittyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Starts a blank screen with optional bounded scrollback. Plain text starts a new line at column zero. Set lineFeedReturns to false for PTYs where a separate carriage return controls the column.
+    Starts a blank screen with optional bounded scrollback. Plain text starts a new line at column zero. Set lineFeedReturns to false for PTYs where a separate carriage return controls the column. Only enable screen checksum replies for trusted test programs.
     <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L198" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
 <a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L198" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
@@ -708,7 +710,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 16:45:50 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 17:04:08 UTC</small>
       </div>
     </div>
   </div>

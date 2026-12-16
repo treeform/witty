@@ -49,6 +49,6 @@ nim	historyLen	witty/screens.html#historyLen,VideoTerminal	proc historyLen(vt: V
 nim	cell	witty/screens.html#cell,VideoTerminal,int,int	proc cell(vt: VideoTerminal; x, y: int): tuple[rune: Rune, style: CellStyle]		112
 nim	combining	witty/screens.html#combining,VideoTerminal,int,int	proc combining(vt: VideoTerminal; x, y: int): string		126
 nim	resize	witty/screens.html#resize,VideoTerminal,int,int	proc resize(vt: VideoTerminal; width, height: int)		154
-nim	newVideoTerminal	witty/screens.html#newVideoTerminal,int,int,int	proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true): VideoTerminal		198
-nim	input	witty/screens.html#input,VideoTerminal,string	proc input(vt: VideoTerminal; s: string): string		675
-nim	dump	witty/screens.html#dump,VideoTerminal	proc dump(vt: VideoTerminal)		768
+nim	newVideoTerminal	witty/screens.html#newVideoTerminal,int,int,int	proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true;\n                 allowChecksums = false): VideoTerminal		198
+nim	input	witty/screens.html#input,VideoTerminal,string	proc input(vt: VideoTerminal; s: string): string		717
+nim	dump	witty/screens.html#dump,VideoTerminal	proc dump(vt: VideoTerminal)		823
