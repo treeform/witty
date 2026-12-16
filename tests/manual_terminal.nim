@@ -1,4 +1,4 @@
-import ../src/terminal
+import ../src/witty
 
 # chcp 65001 # set output to unicode
 

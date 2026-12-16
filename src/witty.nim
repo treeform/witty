@@ -1,5 +1,5 @@
-# terminal state machine library
-import unicode, strutils, print, algorithm
+## An in-memory screen for text and VT100 escape sequences.
+import std/[algorithm, strutils, unicode]
 
 const
   KEY_UP* =             "\e[A"
@@ -48,6 +48,7 @@ proc between(minv, v, maxv: int): int =
   return v
 
 proc newVideoTerminal*(width, height: int): VideoTerminal =
+  ## Create a blank screen with the given number of columns and rows.
   var vt = VideoTerminal()
   vt.width = width
   vt.height = height
@@ -113,6 +114,7 @@ proc restoreState(vt: VideoTerminal) =
     vt.saved = nil
 
 proc input*(vt: VideoTerminal, s: string): string =
+  ## Apply text and complete escape sequences and return any terminal reply.
   let runes = toRunes(s)
   var i = 0
   while i < runes.len:
@@ -164,7 +166,6 @@ proc input*(vt: VideoTerminal, s: string): string =
                   break
               inc i
             let c = runes[i]
-            #print $c, params
             case $c:
               of "A": # Cursor up # rows
                 vt.cursorY -= params[0]
@@ -266,7 +267,7 @@ proc input*(vt: VideoTerminal, s: string): string =
               #of "@": #Insert P1 blank spaces at cursor, moving characters to the right over
 
               else:
-                print "unkown code", $c, params
+                echo "Unknown code ", $c, " ", params
         vt.cursorX = between(0, vt.cursorX, vt.width)
         vt.cursorY = between(0, vt.cursorY, vt.height)
       else:
@@ -278,7 +279,7 @@ proc input*(vt: VideoTerminal, s: string): string =
 
 
 proc dump*(vt: VideoTerminal) =
-  ## Dumps terminal window to terminal
+  ## Print the screen contents inside a box.
   echo "╔" & "═".repeat(vt.width) & "╗"
   for y in 0 ..< vt.height:
     var row = "║"
