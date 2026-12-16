@@ -8,7 +8,11 @@ from screens as terminal import
   VideoTerminal, TerminalColor, WittyError, newVideoTerminal, input, resize,
   cell, combining, historyLen
 
+when defined(macosx):
+  import windy/platforms/macos/macdefs
+
 const
+  AppName = "Witty"
   FontData = staticRead("../../data/JuliaMono-Regular.ttf")
   Padding = 14.0'f
   Background = rgbx(21, 24, 31, 255)
@@ -223,13 +227,22 @@ proc draw(
       elif cursor and not focused:
         sk.drawRect(pos + vec2(0, size.y - 2), vec2(size.x, 1), CursorColor)
 
+when defined(macosx):
+  objc:
+    proc setProcessName(self: NSProcessInfo, x: NSString)
+      ## Sets the name AppKit uses when creating the application menu.
+
 proc openConsole*(
   initialColumns, initialRows: int,
   visible = true
 ): ConsoleView =
   ## Creates the same Silky renderer for interactive and invisible windows.
+  when defined(macosx):
+    # Windy builds its Quit menu from the process name on the first window.
+    autoreleasepool:
+      NSProcessInfo.processInfo.setProcessName(@AppName)
   let window = newWindow(
-    "Witty",
+    AppName,
     ivec2(920, 560),
     visible = visible,
     vsync = false

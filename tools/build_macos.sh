@@ -6,8 +6,12 @@ bundle=bin/Witty.app
 contents="$bundle/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 nim c -d:release -o:bin/witty src/witty.nim
-cp bin/witty "$contents/MacOS/witty.new"
-mv "$contents/MacOS/witty.new" "$contents/MacOS/witty"
+cp bin/witty "$contents/MacOS/Witty.new"
+# Replacing the old executable can preserve its lowercase name on macOS.
+if [ -f "$contents/MacOS/witty" ]; then
+  mv "$contents/MacOS/witty" "$contents/MacOS/Witty"
+fi
+mv "$contents/MacOS/Witty.new" "$contents/MacOS/Witty"
 cp LICENSE data/OFL-JuliaMono.txt "$contents/Resources/"
 cat > "$contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -15,7 +19,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <dict>
   <key>CFBundleIdentifier</key><string>com.treeform.witty</string>
   <key>CFBundleName</key><string>Witty</string>
-  <key>CFBundleExecutable</key><string>witty</string>
+  <key>CFBundleDisplayName</key><string>Witty</string>
+  <key>CFBundleExecutable</key><string>Witty</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>NSHighResolutionCapable</key><true/>
