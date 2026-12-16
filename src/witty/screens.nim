@@ -1,4 +1,6 @@
-import std/[algorithm, deques, strutils, unicode]
+import
+  std/[algorithm, deques, strutils, unicode],
+  widths
 
 const
   KeyUp* = "\e[A"
@@ -26,6 +28,8 @@ const
   KeyF10* = "\e[21~"
   KeyF11* = "\e[23~"
   KeyF12* = "\e[24~"
+  DecGraphics = " ◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·".toRunes
+  MaxMarkBytes = 64
 
 type
   WittyError* = object of CatchableError
@@ -37,13 +41,23 @@ type
     kind*: ColorKind
     value*: uint32
 
+  UnderlineKind* = enum
+    SingleUnderline, DoubleUnderline, CurlyUnderline,
+    DottedUnderline, DashedUnderline
+
+  CellSpan* = enum
+    NormalCell, WideCell, WideSpacer
+
   CellStyle* = object
-    foreground*, background*: TerminalColor
-    bold*, underline*, reverse*: bool
+    foreground*, background*, underlineColor*: TerminalColor
+    bold*, underline*, reverse*, italic*, strikeout*: bool
+    underlineKind*: UnderlineKind
+    span*: CellSpan
 
   Line = object
     text: seq[Rune]
     styles: seq[CellStyle]
+    marks: seq[string]
 
   ParseState = enum
     Ground, Escape, Charset, Csi, IgnoreCsi, ControlString
@@ -53,17 +67,23 @@ type
     cursorX*, cursorY*: int
     text*: seq[Rune]
     styles*: seq[CellStyle]
+    marks: seq[string]
     bell*, cursorVisible*, applicationCursor*, bracketedPaste*: bool
     tabStops*: seq[int]
     prevRune*: Rune
     style: CellStyle
-    saved*, primary: VideoTerminal
+    saved*, primary, alternateSaved: VideoTerminal
     top, bottom: int
+    origin, insertMode: bool
+    graphics: array[4, bool]
+    active: range[0 .. 3]
+    intermediate: char
     wrap, pendingWrap, lineFeedReturns: bool
     history: Deque[Line]
     historyLimit: int
     state: ParseState
     params: array[32, int]
+    subparams: set[range[0 .. 31]]
     last: int
     private: bool
     utf8: string
@@ -96,10 +116,24 @@ proc cell*(vt: VideoTerminal, x, y: int): tuple[rune: Rune, style: CellStyle] =
   if y < 0:
     let i = vt.history.len + y
     if x < vt.history[i].text.len:
+      if x == vt.width - 1 and vt.history[i].styles[x].span == WideCell:
+        return
       return (vt.history[i].text[x], vt.history[i].styles[x])
   else:
     let i = y * vt.width + x
     return (vt.text[i], vt.styles[i])
+
+proc combining*(vt: VideoTerminal, x, y: int): string =
+  ## Returns the UTF-8 marks attached to a base cell, including scrollback.
+  if x < 0 or x >= vt.width or y < -vt.historyLen or y >= vt.height:
+    return
+  if y < 0:
+    let i = vt.history.len + y
+    if x < vt.history[i].marks.len and
+      (x < vt.width - 1 or vt.history[i].styles[x].span != WideCell):
+        return vt.history[i].marks[x]
+  elif vt.marks.len > 0:
+    return vt.marks[y * vt.width + x]
 
 proc remember(vt: VideoTerminal, row: int) =
   ## Keeps a bounded snapshot of a line leaving the primary screen.
@@ -114,6 +148,8 @@ proc remember(vt: VideoTerminal, row: int) =
     text: vt.text[first ..< stop],
     styles: vt.styles[first ..< stop]
   ))
+  if vt.marks.len > 0:
+    vt.history[^1].marks = vt.marks[first ..< stop]
 
 proc resize*(vt: VideoTerminal, width, height: int) =
   ## Preserves the overlapping cells and keeps the cursor in view.
@@ -132,13 +168,21 @@ proc resize*(vt: VideoTerminal, width, height: int) =
   var
     text = newSeq[Rune](width * height)
     styles = newSeq[CellStyle](width * height)
+    marks: seq[string]
+  if vt.marks.len > 0:
+    marks.setLen(text.len)
   for y in 0 ..< min(height, vt.height - skip):
     let src = (y + skip) * vt.width
     for x in 0 ..< columns:
+      if x == columns - 1 and vt.styles[src + x].span == WideCell:
+        break
       text[y * width + x] = vt.text[src + x]
       styles[y * width + x] = vt.styles[src + x]
+      if marks.len > 0:
+        marks[y * width + x] = move(vt.marks[src + x])
   vt.text = move(text)
   vt.styles = move(styles)
+  vt.marks = move(marks)
   while vt.tabStops.len > 0 and vt.tabStops[^1] >= width:
     discard vt.tabStops.pop()
   for x in countup(max(8, (vt.width + 7) div 8 * 8), width - 1, 8):
@@ -167,11 +211,25 @@ proc newVideoTerminal*(
   )
   result.resize(width, height)
 
-proc clear(vt: VideoTerminal, first, stop: int) =
+proc clearCells(vt: VideoTerminal, first, stop: int) =
   ## Erases a half-open range using the current background color.
   for i in first ..< stop:
     vt.text[i] = Rune(0)
     vt.styles[i] = CellStyle(background: vt.style.background)
+    if vt.marks.len > 0:
+      vt.marks[i] = ""
+
+proc splitWide(vt: VideoTerminal, boundary: int) =
+  ## Removes a two-column glyph when an edit would cut it in half.
+  if boundary > 0 and boundary < vt.styles.len and
+    vt.styles[boundary].span == WideSpacer:
+      vt.clearCells(boundary - 1, boundary + 1)
+
+proc clear(vt: VideoTerminal, first, stop: int) =
+  ## Extends erasure to include both cells of any wide glyph at the edges.
+  vt.splitWide(first)
+  vt.splitWide(stop)
+  vt.clearCells(first, stop)
 
 proc shift(vt: VideoTerminal, first, stop, delta: int) =
   ## Moves a range of plain cells and erases the vacated cells.
@@ -180,17 +238,27 @@ proc shift(vt: VideoTerminal, first, stop, delta: int) =
     src = first + (if delta < 0: count else: 0)
     dest = first + (if delta > 0: count else: 0)
     length = stop - first - count
+  vt.splitWide(first)
+  vt.splitWide(stop)
   if length > 0:
+    vt.splitWide(if delta > 0: stop - count else: first + count)
     moveMem(addr vt.text[dest], addr vt.text[src], length * sizeof(Rune))
     moveMem(
       addr vt.styles[dest],
       addr vt.styles[src],
       length * sizeof(CellStyle)
     )
+    if vt.marks.len > 0:
+      if dest < src:
+        for i in 0 ..< length:
+          vt.marks[dest + i] = move(vt.marks[src + i])
+      else:
+        for i in countdown(length - 1, 0):
+          vt.marks[dest + i] = move(vt.marks[src + i])
   if delta < 0:
-    vt.clear(stop - count, stop)
+    vt.clearCells(stop - count, stop)
   else:
-    vt.clear(first, first + count)
+    vt.clearCells(first, first + count)
 
 proc scroll(vt: VideoTerminal, lines: int) =
   ## Scrolls the active region up for positive counts or down for negative.
@@ -207,19 +275,64 @@ proc lineFeed(vt: VideoTerminal) =
   else:
     vt.cursorY = min(vt.height - 1, vt.cursorY + 1)
 
+proc combine(vt: VideoTerminal, rune: Rune) =
+  ## Attaches a mark to the preceding glyph without triggering a wrap.
+  var i = vt.cursorY * vt.width + vt.cursorX
+  if not vt.pendingWrap and vt.cursorX > 0:
+    dec i
+  if vt.styles[i].span == WideSpacer:
+    dec i
+  if vt.marks.len == 0:
+    vt.marks.setLen(vt.text.len)
+  if vt.marks[i].len + rune.size <= MaxMarkBytes:
+    vt.marks[i].add(rune)
+
 proc put(vt: VideoTerminal, rune: Rune) =
-  ## Defers wrapping until a printable character follows the rightmost cell.
-  if vt.pendingWrap:
+  ## Writes a glyph, wrapping only when its first cell needs a new line.
+  let columns = rune.cellWidth()
+  if columns == 0:
+    if rune.int > 0x9f:
+      vt.combine(rune)
+    return
+  let width = min(columns, vt.width)
+  if vt.pendingWrap and vt.wrap:
+    vt.cursorX = 0
+    vt.lineFeed()
+  elif vt.cursorX + width > vt.width:
+    if not vt.wrap:
+      return
+    let last = (vt.cursorY + 1) * vt.width
+    vt.clear(last - 1, last)
     vt.cursorX = 0
     vt.lineFeed()
   let i = vt.cursorY * vt.width + vt.cursorX
-  vt.text[i] = rune
-  vt.styles[i] = vt.style
-  vt.prevRune = rune
-  if vt.cursorX < vt.width - 1:
-    inc vt.cursorX
+  if vt.insertMode:
+    vt.shift(i, (vt.cursorY + 1) * vt.width, width)
   else:
-    vt.pendingWrap = vt.wrap
+    vt.splitWide(i)
+    vt.splitWide(i + width)
+  if width < columns:
+    vt.text[i] = Rune(0xfffd)
+  elif vt.graphics[vt.active] and rune.int in 95 .. 126:
+    vt.text[i] = DecGraphics[rune.int - 95]
+  else:
+    vt.text[i] = rune
+  vt.styles[i] = vt.style
+  if vt.marks.len > 0:
+    vt.marks[i] = ""
+  if width == 2:
+    vt.styles[i].span = WideCell
+    vt.text[i + 1] = Rune(0)
+    vt.styles[i + 1] = vt.style
+    vt.styles[i + 1].span = WideSpacer
+    if vt.marks.len > 0:
+      vt.marks[i + 1] = ""
+  vt.prevRune = rune
+  vt.cursorX += width
+  if vt.cursorX == vt.width:
+    dec vt.cursorX
+    # A following combining mark still belongs here with wrapping disabled.
+    vt.pendingWrap = true
 
 proc tab(vt: VideoTerminal, count: int) =
   ## Moves to the requested tab stop, clamping to the screen edges.
@@ -236,38 +349,51 @@ proc tab(vt: VideoTerminal, count: int) =
   else:
     vt.cursorX = vt.tabStops[i]
 
+proc copyCursor(vt, source: VideoTerminal) =
+  ## Copies a cursor and its character sets into the current dimensions.
+  vt.cursorX = min(vt.width - 1, source.cursorX)
+  vt.cursorY = min(vt.height - 1, source.cursorY)
+  vt.style = source.style
+  vt.graphics = source.graphics
+  vt.pendingWrap = source.pendingWrap and vt.cursorX == vt.width - 1
+
 proc saveCursor(vt: VideoTerminal) =
   ## Saves the cursor and rendition independently of the screen contents.
   vt.saved = VideoTerminal(
     cursorX: vt.cursorX,
     cursorY: vt.cursorY,
     style: vt.style,
+    graphics: vt.graphics,
     pendingWrap: vt.pendingWrap
   )
 
 proc restoreCursor(vt: VideoTerminal) =
   ## Restores the cursor within the possibly resized screen.
   if vt.saved != nil:
-    vt.cursorX = min(vt.width - 1, vt.saved.cursorX)
-    vt.cursorY = min(vt.height - 1, vt.saved.cursorY)
-    vt.style = vt.saved.style
-    vt.pendingWrap = vt.saved.pendingWrap and vt.cursorX == vt.width - 1
+    vt.copyCursor(vt.saved)
 
-proc switchScreen(vt: VideoTerminal, enable: bool) =
-  ## Exchanges the main buffer with a blank alternate screen.
+proc switchScreen(vt: VideoTerminal, enable: bool, save = false) =
+  ## Starts the blank alternate screen at the primary cursor position.
   if enable == vt.alternateScreen:
     return
   if enable:
+    if save:
+      vt.saveCursor()
     vt.primary = newVideoTerminal(vt.width, vt.height)
+    vt.primary.copyCursor(vt)
+    vt.primary.saved = vt.saved
+    vt.saved = vt.alternateSaved
+    if vt.style.background.kind != DefaultColor:
+      vt.primary.clear(0, vt.text.len)
+  else:
+    vt.alternateSaved = vt.saved
+    vt.saved = vt.primary.saved
+    vt.copyCursor(vt.primary)
   swap(vt.text, vt.primary.text)
   swap(vt.styles, vt.primary.styles)
+  swap(vt.marks, vt.primary.marks)
   swap(vt.history, vt.primary.history)
   swap(vt.historyLimit, vt.primary.historyLimit)
-  swap(vt.style, vt.primary.style)
-  swap(vt.saved, vt.primary.saved)
-  swap(vt.cursorX, vt.primary.cursorX)
-  swap(vt.cursorY, vt.primary.cursorY)
-  swap(vt.pendingWrap, vt.primary.pendingWrap)
   swap(vt.top, vt.primary.top)
   swap(vt.bottom, vt.primary.bottom)
   if not enable:
@@ -282,15 +408,31 @@ proc rendition(vt: VideoTerminal) =
   var i = 0
   while i <= vt.last:
     let code = vt.params[i]
+    var last = i
+    while last < vt.last and last + 1 in vt.subparams:
+      inc last
     case code
     of 0:
       vt.style = CellStyle()
     of 1, 22:
       vt.style.bold = code == 1
+    of 3, 23:
+      vt.style.italic = code == 3
     of 4, 24:
-      vt.style.underline = code == 4
+      let kind =
+        if code == 24:
+          0
+        elif last > i:
+          vt.params[i + 1]
+        else:
+          1
+      if kind <= ord(high(UnderlineKind)) + 1:
+        vt.style.underline = kind > 0
+        vt.style.underlineKind = UnderlineKind(max(0, kind - 1))
     of 7, 27:
       vt.style.reverse = code == 7
+    of 9, 29:
+      vt.style.strikeout = code == 9
     of 30 .. 37:
       vt.style.foreground = indexed(code - 30)
     of 40 .. 47:
@@ -303,39 +445,69 @@ proc rendition(vt: VideoTerminal) =
       vt.style.foreground = TerminalColor()
     of 49:
       vt.style.background = TerminalColor()
-    of 38, 48:
+    of 59:
+      vt.style.underlineColor = TerminalColor()
+    of 38, 48, 58:
+      # Only colon groups may include a color space before the RGB triplet.
+      let limit = if last == i: vt.last else: last
       var color: TerminalColor
-      if i + 2 <= vt.last and vt.params[i + 1] == 5:
+      if i + 2 <= limit and vt.params[i + 1] == 5:
         color = indexed(min(vt.params[i + 2], 255))
-        i += 2
-      elif i + 4 <= vt.last and vt.params[i + 1] == 2:
+        last = max(last, i + 2)
+      elif i + 4 <= limit and vt.params[i + 1] == 2:
         color.kind = RgbColor
-        for j in i + 2 .. i + 4:
+        let first = if last >= i + 5: i + 3 else: i + 2
+        for j in first .. first + 2:
           color.value = color.value shl 8 or min(255, vt.params[j]).uint32
-        i += 4
+        last = max(last, first + 2)
       else:
-        break
+        i = limit + 1
+        continue
       if code == 38:
         vt.style.foreground = color
-      else:
+      elif code == 48:
         vt.style.background = color
+      else:
+        vt.style.underlineColor = color
     else:
       discard
-    inc i
+    i = last + 1
+
+proc address(vt: VideoTerminal, row, column: int) =
+  ## Interprets zero-based cursor addresses relative to the active origin.
+  vt.pendingWrap = false
+  vt.cursorX = clamp(column, 0, vt.width - 1)
+  if vt.origin:
+    vt.cursorY = clamp(vt.top + row, vt.top, vt.bottom)
+  else:
+    vt.cursorY = clamp(row, 0, vt.height - 1)
 
 proc setModes(vt: VideoTerminal, enable: bool) =
-  ## Applies DEC private modes used by shells and full-screen programs.
+  ## Applies ANSI and DEC private modes used by full-screen programs.
   for i in 0 .. vt.last:
+    if not vt.private:
+      if vt.params[i] == 4:
+        vt.insertMode = enable
+      continue
     case vt.params[i]
     of 1:
       vt.applicationCursor = enable
+    of 3:
+      # Keep the PTY dimensions while resetting the display and margins.
+      vt.top = 0
+      vt.bottom = vt.height - 1
+      vt.address(0, 0)
+      vt.clear(0, vt.text.len)
+    of 6:
+      vt.origin = enable
+      vt.address(0, 0)
     of 7:
       vt.wrap = enable
       vt.pendingWrap = false
     of 25:
       vt.cursorVisible = enable
     of 47, 1047, 1049:
-      vt.switchScreen(enable)
+      vt.switchScreen(enable, save = vt.params[i] == 1049)
     of 2004:
       vt.bracketedPaste = enable
     else:
@@ -343,9 +515,12 @@ proc setModes(vt: VideoTerminal, enable: bool) =
 
 proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
   ## Executes a complete control sequence with one-based cursor parameters.
+  if code != 'm' and vt.subparams != {}:
+    return
+  if code in {'h', 'l'}:
+    vt.setModes(code == 'h')
+    return
   if vt.private:
-    if code in {'h', 'l'}:
-      vt.setModes(code == 'h')
     return
   let
     param = vt.params[0]
@@ -353,15 +528,17 @@ proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
     start = vt.cursorY * vt.width
     stop = start + vt.width
     at = start + vt.cursorX
-  if code in {'@' .. 'M', 'P', 'S', 'T', 'X', 'Z', '`', 'd', 'f', 'r'}:
+  if code in {'@' .. 'J', 'L', 'M', 'P', 'S', 'T', 'X', 'Z', '`', 'r'}:
     vt.pendingWrap = false
   case code
   of 'A', 'F':
-    vt.cursorY = max(0, vt.cursorY - count)
+    let first = if vt.origin: vt.top else: 0
+    vt.cursorY = max(first, vt.cursorY - count)
     if code == 'F':
       vt.cursorX = 0
   of 'B', 'E':
-    vt.cursorY = min(vt.height - 1, vt.cursorY + count)
+    let last = if vt.origin: vt.bottom else: vt.height - 1
+    vt.cursorY = min(last, vt.cursorY + count)
     if code == 'E':
       vt.cursorX = 0
   of 'C':
@@ -371,10 +548,9 @@ proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
   of 'G', '`':
     vt.cursorX = min(count, vt.width) - 1
   of 'd':
-    vt.cursorY = min(count, vt.height) - 1
+    vt.address(count - 1, vt.cursorX)
   of 'H', 'f':
-    vt.cursorY = min(count, vt.height) - 1
-    vt.cursorX = clamp(vt.params[1], 1, vt.width) - 1
+    vt.address(count - 1, vt.params[1] - 1)
   of 'I':
     vt.tab(count)
   of 'Z':
@@ -385,7 +561,8 @@ proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
       last = if code == 'J': vt.text.len else: stop
     case param
     of 0:
-      vt.clear(at, last)
+      if code != 'K' or not vt.wrap or not vt.pendingWrap:
+        vt.clear(at, last)
     of 1:
       vt.clear(first, at + 1)
     of 2:
@@ -438,11 +615,10 @@ proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
         vt.height
       else:
         vt.params[1]
-    if count < bottom and bottom <= vt.height:
+    if count < min(bottom, vt.height):
       vt.top = count - 1
-      vt.bottom = bottom - 1
-      vt.cursorX = 0
-      vt.cursorY = 0
+      vt.bottom = min(bottom, vt.height) - 1
+      vt.address(0, 0)
   of 's':
     vt.saveCursor()
   of 'u':
@@ -459,11 +635,15 @@ proc escape(vt: VideoTerminal, code: char) =
     vt.last = 0
     vt.params[0] = 0
     vt.params[1] = 0
+    vt.subparams = {}
     vt.private = false
   of ']', 'P', '^', '_', 'X':
     vt.state = ControlString
   of '(', ')', '*', '+', '#', '%':
+    vt.intermediate = code
     vt.state = Charset
+  of 'n', 'o':
+    vt.active = 2 + ord(code) - ord('n')
   of '7':
     vt.saveCursor()
   of '8':
@@ -533,6 +713,8 @@ proc input*(vt: VideoTerminal, s: string): string =
       of '\r':
         vt.pendingWrap = false
         vt.cursorX = 0
+      of '\x0e', '\x0f':
+        vt.active = ord(c == '\x0e')
       else:
         discard
     else:
@@ -549,17 +731,27 @@ proc input*(vt: VideoTerminal, s: string): string =
         vt.escape(c)
       of Charset:
         vt.state = Ground
+        if vt.intermediate == '#' and c == '8':
+          # The DEC alignment pattern leaves the cursor and pen unchanged.
+          vt.marks.setLen(0)
+          for i in 0 ..< vt.text.len:
+            vt.text[i] = Rune('E')
+            vt.styles[i] = CellStyle()
+        elif vt.intermediate in {'(' .. '+'} and c in {'0', 'B'}:
+          vt.graphics[ord(vt.intermediate) - ord('(')] = c == '0'
       of Csi:
         case c
         of '0' .. '9':
           let value = vt.params[vt.last] * 10 + ord(c) - ord('0')
           vt.params[vt.last] = min(65535, value)
-        of ';':
+        of ';', ':':
           if vt.last == vt.params.high:
             vt.state = IgnoreCsi
           else:
             inc vt.last
             vt.params[vt.last] = 0
+            if c == ':':
+              vt.subparams.incl(vt.last)
         of '?':
           vt.private = true
         of '@' .. '~':
@@ -580,10 +772,13 @@ proc dump*(vt: VideoTerminal) =
     var row = "║"
     for x in 0 ..< vt.width:
       let c = vt.text[y * vt.width + x]
+      if vt.styles[y * vt.width + x].span == WideSpacer:
+        continue
       if c != Rune(0):
         row.add(c)
       else:
         row.add(' ')
+      row.add(vt.combining(x, y))
     row.add("║")
     echo row
   echo "╚" & "═".repeat(vt.width) & "╝"

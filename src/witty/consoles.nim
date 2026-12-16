@@ -6,7 +6,7 @@ import
 from pixie import parseTtf
 from screens as terminal import
   VideoTerminal, TerminalColor, newVideoTerminal, input, resize, cell,
-  historyLen
+  combining, historyLen
 
 const
   FontData = staticRead("../../data/JuliaMono-Regular.ttf")
@@ -43,11 +43,13 @@ proc selected(vt: VideoTerminal, selection: Selection, offset: int): string =
   for i in area:
     if i != area.a and i mod vt.width == 0:
       result.add('\n')
-    let rune = vt.cell(i mod vt.width, i div vt.width - offset).rune
-    if rune != Rune(0):
-      result.add(rune)
-    else:
-      result.add(' ')
+    let
+      x = i mod vt.width
+      y = i div vt.width - offset
+      (rune, style) = vt.cell(x, y)
+    if style.span != terminal.WideSpacer:
+      result.add(if rune == Rune(0): Rune(' ') else: rune)
+      result.add(vt.combining(x, y))
     if (i + 1) mod vt.width == 0 or i == area.b:
       while result.len > 0 and result[^1] == ' ':
         result.setLen(result.len - 1)
@@ -134,6 +136,34 @@ proc key(button: Button, control, shift, application: bool): string =
   else:
     discard
 
+proc drawUnderline(
+  sk: Silky,
+  pos, size: Vec2,
+  style: terminal.CellStyle,
+  foreground: ColorRGBX
+) =
+  ## Aligns patterned underlines across neighboring cells.
+  let
+    start = pos + vec2(0, size.y - 2)
+    color = style.underlineColor.resolve(foreground)
+    line = vec2(size.x, 1)
+  case style.underlineKind
+  of terminal.SingleUnderline:
+    sk.drawRect(start, line, color)
+  of terminal.DoubleUnderline:
+    sk.drawRect(start - vec2(0, 2), line, color)
+    sk.drawRect(start, line, color)
+  of terminal.CurlyUnderline:
+    const Wave = [0, -1, -1, 0, 1, 1]
+    for x in 0 ..< size.x.int:
+      let y = Wave[(pos.x.int + x) mod Wave.len]
+      sk.drawRect(start + vec2(x.float32, y.float32), vec2(1), color)
+  of terminal.DottedUnderline:
+    for x in countup(pos.x.int mod 2, size.x.int - 1, 2):
+      sk.drawRect(start + vec2(x.float32, 0), vec2(1), color)
+  of terminal.DashedUnderline:
+    sk.drawRect(start, vec2(floor(size.x * 0.6'f), 1), color)
+
 proc draw(
   sk: Silky,
   vt: VideoTerminal,
@@ -146,9 +176,11 @@ proc draw(
   sk.clearScreen(Background)
   let area = selection.bounds()
   for y in 0 ..< vt.height:
-    for x in 0 ..< vt.width:
+    # Paint each wide glyph after its spacer's background.
+    for x in countdown(vt.width - 1, 0):
       let
         (rune, style) = vt.cell(x, y - offset)
+        marks = vt.combining(x, y - offset)
         pos = vec2(Padding) + vec2(x.float32, y.float32) * size
         cursor = offset == 0 and vt.cursorVisible and
           x == vt.cursorX and y == vt.cursorY
@@ -165,8 +197,9 @@ proc draw(
         foreground = Background
       if background != Background:
         sk.drawRect(pos, size, background)
-      if rune.int > 32:
-        let glyph = $rune
+      if style.span != terminal.WideSpacer and (rune.int > 32 or marks.len > 0):
+        var glyph = if rune == Rune(0): " " else: $rune
+        glyph.add(marks)
         discard sk.drawText("Default", glyph, pos, foreground, clip = false)
         if style.bold:
           let shifted = pos + vec2(1 / sk.uiScale, 0)
@@ -177,9 +210,13 @@ proc draw(
             foreground,
             clip = false
           )
-      if style.underline or (cursor and not focused):
-        let color = if style.underline: foreground else: CursorColor
-        sk.drawRect(pos + vec2(0, size.y - 2), vec2(size.x, 1), color)
+      if style.strikeout:
+        let middle = pos + vec2(0, floor(size.y / 2))
+        sk.drawRect(middle, vec2(size.x, 1), foreground)
+      if style.underline:
+        sk.drawUnderline(pos, size, style, foreground)
+      elif cursor and not focused:
+        sk.drawRect(pos + vec2(0, size.y - 2), vec2(size.x, 1), CursorColor)
 
 proc run*() =
   ## Opens one native window and connects it to the local interactive shell.

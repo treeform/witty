@@ -50,6 +50,7 @@
 <header>
   <div><b id="text"></b>Visible text matched</div>
   <div><b id="style"></b>Text and style matched</div>
+  <div><b id="history"></b>Scrollback matched</div>
   <div><b id="chunks"></b>Whole and bytewise replays agreed</div>
 </header>
 <main>
@@ -60,6 +61,7 @@
       <option value="diff">Differences</option>
       <option value="text">Text differences</option>
       <option value="style">Style differences only</option>
+      <option value="history">Scrollback differences</option>
       <option value="pass">Matches</option>
     </select>
     <div id="cases"></div>
@@ -81,8 +83,9 @@
 </main>
 <footer>
   <p>Point to a highlighted cell for its values. The previews show differences in the final visible
-    text, foreground, background, bold, single underline and reverse video. Blank cells and tab
-    placeholders count as spaces. Combining characters belong to their base cell.</p>
+    text, cell width, foreground, background, bold, italic, strikeout, underline style and color,
+    and reverse video. Blank cells and tab placeholders count as spaces. Combining characters
+    belong to their base cell. The same checks run on recordings with scrollback.</p>
   <p>The separate bytewise check compares Witty against itself on screen contents, scrollback,
     cursor position and replies. These tests do not cover keyboard input or native rendering.</p>
 </footer>
@@ -93,8 +96,10 @@
   const score = count => count + ' / ' + rows.length;
   el('text').textContent = score(rows.filter(r => !r.text).length);
   el('style').textContent = score(rows.filter(r => !r.diff.length).length);
+  const histories = rows.filter(r => r.history);
+  el('history').textContent = histories.filter(r => !r.historyErrors).length + ' / ' + histories.length;
   el('chunks').textContent = score(rows.length);
-  let active = rows.find(r => r.diff.length);
+  let active = rows.find(r => r.diff.length || r.historyErrors);
 
   function add(parent, tag, text, cls = '') {
     const node = document.createElement(tag);
@@ -110,9 +115,12 @@
     return '#' + (value - 256).toString(16).padStart(6, '0');
   }
 
-  function describe([text, fg, bg, bold, underline, reverse]) {
+  function describe([text, fg, bg, bold, underline, reverse, lineColor, italic, strikeout, span]) {
+    const underlines = ['', 'single', 'double', 'curly', 'dotted', 'dashed'];
     return [JSON.stringify(text), 'fg ' + color(fg), 'bg ' + color(bg),
-      bold && 'bold', underline && 'underline', reverse && 'reverse'].filter(Boolean).join(' · ');
+      bold && 'bold', italic && 'italic', strikeout && 'strikeout', reverse && 'reverse',
+      underline && underlines[underline] + ' underline', lineColor >= 0 && 'line ' + color(lineColor),
+      ['', 'wide', 'wide spacer'][span]].filter(Boolean).join(' · ');
   }
 
   function inspect([y, x, expected, actual]) {
@@ -134,7 +142,8 @@
     el('name').textContent = r.case;
     el('meta').textContent = r.columns + ' × ' + r.rows + ' cells · ' +
       r.bytes.toLocaleString() + ' bytes · ' + r.text + ' text differences · ' +
-      (r.diff.length - r.text) + ' style-only differences';
+      (r.diff.length - r.text) + ' style-only differences' +
+      (r.history ? ' · ' + r.historyErrors + ' scrollback differences' : '');
     el('only').disabled = !r.diff.length;
     const changed = new Map(r.diff.map(d => [d[0] * r.columns + d[1], d]));
     const lines = new Set(r.diff.map(d => d[0]));
@@ -164,15 +173,17 @@
     const query = el('filter').value.toLowerCase();
     const mode = el('mode').value;
     const matches = rows.filter(r => r.case.includes(query) && {
-      all: true, diff: r.diff.length, text: r.text,
-      style: !r.text && r.diff.length, pass: !r.diff.length
+      all: true, diff: r.diff.length || r.historyErrors, text: r.text,
+      style: !r.text && r.diff.length, history: r.historyErrors,
+      pass: !r.diff.length && !r.historyErrors
     }[mode]);
     if (!matches.includes(active)) active = matches[0];
     const list = el('cases');
     list.replaceChildren();
     for (const r of matches) {
       const button = add(list, 'button', r.case);
-      add(button, 'b', r.diff.length || 'Match', r.diff.length ? 'diff' : '');
+      const count = r.diff.length + r.historyErrors;
+      add(button, 'b', count || 'Match', count ? 'diff' : '');
       button.setAttribute('aria-current', r === active);
       button.onclick = () => {
         active = r;

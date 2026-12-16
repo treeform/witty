@@ -30,8 +30,8 @@ block:
 block:
   echo "Testing independent PTY line feeds and carriage returns"
   let screen = newVideoTerminal(5, 2, lineFeedReturns = false)
-  for prefix in ["", "\ec", "\e[?1049h", "\e[?1049l\e[H"]:
-    discard screen.input(prefix & "ab\nc")
+  for prefix in ["", "\ec", "\e[?1049h", "\e[?1049l"]:
+    discard screen.input(prefix & "\e[Hab\nc")
     doAssert screen.row(1) == "  c  "
 
 block:
@@ -64,6 +64,7 @@ block:
   discard vt.input("a\e7\e[2;2Hb\e8c")
   doAssert vt.row(0) == "ac  "
   doAssert vt.row(1) == " b  "
+  doAssert vt.saved.cell(0, 0).rune == Rune(0)
 
 block:
   echo "Testing insert, delete and erase"
@@ -87,6 +88,51 @@ block:
   doAssert not vt.alternateScreen and vt.cursorVisible
   doAssert not vt.applicationCursor and not vt.bracketedPaste
   doAssert vt.row(0) == "sh$   "
+
+block:
+  echo "Testing DEC graphics and independent saved cursors"
+  let vt = newVideoTerminal(4, 3)
+  discard vt.input("\e)0\x0elqk_\x0f\r\nq")
+  doAssert vt.row(0) == "┌─┐ " and vt.row(1) == "q   "
+  discard vt.input("\ecab\e(0\e[?1049hxq\e7")
+  doAssert vt.row(0) == "  │─"
+  discard vt.input("\e[?1049l\e(B\e[H\e[?1049h!\e8x")
+  doAssert vt.row(0) == "!   " and vt.row(1) == "│   "
+  discard vt.input("\e[?1049l\e8x")
+  doAssert vt.row(0) == "xb  "
+
+block:
+  echo "Testing alignment and DEC column mode resets"
+  let vt = newVideoTerminal(3, 3)
+  discard vt.input("\e[1m\e[2;2H\e#8")
+  for y in 0 ..< vt.height:
+    doAssert vt.row(y) == "EEE"
+  doAssert vt.cell(1, 1).style == CellStyle()
+  discard vt.input("a")
+  doAssert vt.row(1) == "EaE" and vt.cell(1, 1).style.bold
+  discard vt.input("\e[2;3r\e[?6h\e[?3h!")
+  doAssert vt.row(0) == "!  " and vt.row(1) == "   "
+  discard vt.input("\e[?3l")
+  doAssert vt.row(0) == "   " and vt.cursorX == 0
+
+block:
+  echo "Testing origin mode and vertical cursor bounds"
+  let vt = newVideoTerminal(4, 5)
+  discard vt.input("\e[2;4r\e[?6ha\e[2;2Hb\e[100dc\e[100Ad")
+  doAssert vt.row(1) == "a  d" and vt.row(2) == " b  "
+  doAssert vt.row(3) == "  c "
+  discard vt.input("\e[3;4re\e[?6l\e[Hf")
+  doAssert vt.row(2) == "eb  " and vt.row(0) == "f   "
+
+block:
+  echo "Testing insert mode and line erasure after the last column"
+  let vt = newVideoTerminal(4, 2)
+  discard vt.input("abcd\r\e[4hX\e[4lY")
+  doAssert vt.row(0) == "XYbc"
+  for mode in ["", "0", "1", "2"]:
+    discard vt.input("\e[Habcd\e[" & mode & "K!")
+    doAssert vt.row(0) == (if mode in ["", "0"]: "abcd" else: "    ")
+    doAssert vt.row(1) == "!   " and vt.cursorY == 1
 
 block:
   echo "Testing resize, oversized parameters and cursor bounds"
@@ -113,6 +159,77 @@ block:
   doAssert style.background == TerminalColor(kind: RgbColor, value: 0x1080f0)
   doAssert vt.cell(2, 0).style == CellStyle()
   doAssert vt.colors[0] == 201
+
+block:
+  echo "Testing wide characters, marks and delayed wrap"
+  let vt = newVideoTerminal(4, 2, historyLimit = 2)
+  for c in "a\u0301 界\u0308\u0301":
+    discard vt.input($c)
+  doAssert vt.cursorX == 3 and vt.cursorY == 0
+  doAssert vt.combining(0, 0) == "\u0301"
+  doAssert vt.cell(2, 0).style.span == WideCell
+  doAssert vt.cell(3, 0).style.span == WideSpacer
+  doAssert vt.combining(2, 0) == "\u0308\u0301"
+  discard vt.input("x\e[?1049h")
+  doAssert vt.combining(0, 0) == ""
+  discard vt.input("\e[?1049l\r\n")
+  doAssert vt.cell(0, 0).rune == Rune('x')
+  doAssert vt.combining(2, -1) == "\u0308\u0301"
+  vt.resize(3, 2)
+  doAssert vt.cell(2, -1).rune == Rune(0) and vt.combining(2, -1) == ""
+  discard vt.input("\e[Hxy🦀")
+  doAssert vt.cell(0, 1).rune == "🦀".runeAt(0)
+  doAssert vt.cell(1, 1).style.span == WideSpacer
+  vt.resize(1, 2)
+  doAssert vt.cell(0, 1).style.span == NormalCell
+  discard vt.input("界")
+  doAssert vt.cell(0, 1).rune == Rune(0xfffd)
+
+block:
+  echo "Testing marks at the right margin with autowrap disabled"
+  let vt = newVideoTerminal(3, 2)
+  discard vt.input("abc\e7\e[?7l\e8X\u0301")
+  doAssert vt.row(0) == "abX" and vt.cursorY == 0
+  doAssert vt.combining(2, 0) == "\u0301"
+  discard vt.input("y")
+  doAssert vt.row(0) == "aby" and vt.combining(2, 0) == ""
+
+block:
+  echo "Testing edits through wide cells and combining marks"
+  let vt = newVideoTerminal(6, 2)
+  discard vt.input("a\u0301界b\u0302\r\e[4h字\e[4l")
+  doAssert vt.combining(2, 0) == "\u0301" and vt.combining(5, 0) == "\u0302"
+  discard vt.input("\r\e[2P")
+  doAssert vt.combining(0, 0) == "\u0301" and vt.combining(3, 0) == "\u0302"
+  discard vt.input("\e[3G!")
+  doAssert vt.row(0) == "a !b  "
+  discard vt.input("\r界\u0301\e[2G\e[X")
+  doAssert vt.row(0) == "  !b  " and vt.combining(0, 0) == ""
+  discard vt.input("\e#8")
+  doAssert vt.combining(3, 0) == ""
+
+block:
+  echo "Testing colon colors and underline variants"
+  let vt = newVideoTerminal(10, 2)
+  discard vt.input("\e[3;9;38:2::17:34:51;48:5:25;4:3;58;2;12;34;56ma")
+  let style = vt.cell(0, 0).style
+  doAssert style.italic and style.strikeout
+  doAssert style.foreground == TerminalColor(kind: RgbColor, value: 0x112233)
+  doAssert style.background == TerminalColor(kind: IndexedColor, value: 25)
+  doAssert style.underline and style.underlineKind == CurlyUnderline
+  doAssert style.underlineColor ==
+    TerminalColor(kind: RgbColor, value: 0x0c2238)
+  discard vt.input("\e[23;29;39;49;59;4:0mb")
+  doAssert vt.cell(1, 0).style == CellStyle()
+  for kind in UnderlineKind:
+    discard vt.input("\e[4:" & $(ord(kind) + 1) & ";58:5:42mu")
+    let line = vt.cell(2 + ord(kind), 0).style
+    doAssert line.underline and line.underlineKind == kind
+    doAssert line.underlineColor == TerminalColor(kind: IndexedColor, value: 42)
+  discard vt.input("\e[0;38;2;0;255;0;1mc\e[0;38:2:5;4md")
+  doAssert vt.cell(7, 0).style.foreground.value == 0x00ff00
+  doAssert vt.cell(7, 0).style.bold
+  doAssert vt.cell(8, 0).style == CellStyle(underline: true)
 
 block:
   echo "Testing bounded scrollback across screen changes"

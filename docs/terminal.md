@@ -61,13 +61,16 @@ Later runs verify the revision and fixture files and work offline. Pass
 of the pinned revision. If the cache is incomplete or modified, move it
 aside and rerun the command. Git ignores the checkout and generated reports.
 
-Open `tmp/reference/report.html` to inspect differences by cell, or read
-`tmp/reference/results.json`. The two reference scores cover visible text
-alone and text with foreground, background, bold, underline and reverse video.
-The third score compares Witty's whole and bytewise replays, including
-scrollback, cursor position and replies.
+Open `tmp/reference/report.html` to inspect visible differences by cell,
+or read `tmp/reference/results.json`. The runner compares text including
+combining marks, cell width, foreground and background colors, bold, italic,
+strikeout, reverse video and underline style and color. It checks scrollback
+separately for the five recordings with history. Blank cells and tab
+placeholders count as spaces.
 
-The test fails on a newly mismatched case or inconsistent replay. Known
-differences are listed in `tests/alacritty/tests.nim` and remain visible in
-the scores. To generate the report alone, run
+Every recording must match. The runner also feeds each recording to Witty
+one byte at a time and checks the screen, scrollback, cursor and replies
+against the whole recording. These checks cover the terminal model. They
+exclude hyperlink metadata, soft wrap flags, keyboard input and native font
+rendering. To generate the report alone, run
 `nim r -d:release tools/reference/compare.nim`.

@@ -1,21 +1,12 @@
 import recordings
 
-const
-  TextDifferences = [
-    "colored_underline", "decaln_reset", "deccolm_reset", "erase_in_line",
-    "origin_goto", "saved_cursor", "saved_cursor_alt",
-    "vttest_cursor_movement_1", "vttest_insert", "vttest_origin_mode_1",
-    "vttest_scroll", "zerowidth"
-  ]
-  StyleDifferences = ["sgr", "underline"]
-
 proc testAlacritty() =
-  ## Allow known differences while catching regressions in individual cases.
+  ## Requires every recording to match after writing the comparison report.
   let differences = replay()
-  for name in differences.text:
-    doAssert name in TextDifferences, "New text difference in " & name
-  for name in differences.combined:
-    doAssert name in TextDifferences or name in StyleDifferences,
-      "New cell difference in " & name
+  doAssert differences.text.len == 0, "Text differences in " & $differences.text
+  doAssert differences.combined.len == 0,
+    "Cell differences in " & $differences.combined
+  doAssert differences.history.len == 0,
+    "Scrollback differences in " & $differences.history
 
 testAlacritty()
