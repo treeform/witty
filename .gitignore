@@ -18,5 +18,5 @@ nimcache
 *.out
 
 # Project specific ignores.
+bin/
 tmp/
-

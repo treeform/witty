@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witty reference check</title>
+<style>
+  * { box-sizing: border-box }
+  body { background: #f6f8fa; color: #243047; font: 15px/1.5 system-ui, sans-serif; margin: 2vw }
+  h1, h2, p { margin: 0 0 10px }
+  h2, button, pre { font: 13px/18px ui-monospace, Menlo, monospace }
+  h2 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere }
+  a, b { color: #106755 }
+  header, #legend { display: flex; align-items: center; gap: 1em; flex-wrap: wrap }
+  header { border-block: 1px solid #ccd4df; padding: 1em 0; margin: 1.5em 0; gap: 4vw }
+  header b { display: block; font-size: 24px }
+  main { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 2vw }
+  input, select { padding: 7px; border: 1px solid #c7d0dc; border-radius: 5px; font: inherit }
+  nav input, select { width: 100%; margin-bottom: 8px; color: inherit; background: white }
+  #cases { max-height: 65vh; overflow: auto }
+  button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 8px;
+           text-align: left; overflow-wrap: anywhere; border: 0; background: none; cursor: pointer }
+  button:hover { background: #e5eaef }
+  button[aria-current=true] { background: #ceeae4 }
+  button b { flex: none }
+  .diff { color: #a6361e }
+  #panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1vw; margin: 1em 0 }
+  article { background: #152033; color: #e0e8f2; border-radius: 6px; overflow: hidden }
+  h3 { margin: 0; background: #28384e; padding: 6px 12px; font-size: 14px }
+  pre { margin: 0; padding: 8px 0; overflow: auto; max-height: 55vh; font-variant-ligatures: none }
+  pre div { width: max-content; min-width: 100% }
+  pre div:hover { background: #273749 }
+  pre i { position: sticky; left: 0; background: #152033; padding: 0 1ch; color: #93a6bf;
+          user-select: none; font-style: normal }
+  pre span, pre mark { display: inline-block; width: 1ch; vertical-align: top }
+  mark { background: #ffd3ad; color: #482913 }
+  mark.style { background: #b5dcff; color: #153e76 }
+  #legend mark { padding: 2px 6px; border-radius: 4px }
+  #detail { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 4em }
+  small, footer { color: #465770; font-size: 13px }
+  footer { border-top: 1px solid #ccd4df; padding-top: 12px; margin-top: 20px }
+  @media (max-width: 900px) {
+    main { display: block }
+    #cases { max-height: 140px }
+    nav { margin-bottom: 16px }
+  }
+</style>
+<h1>Witty reference check</h1>
+<p>Each <a href="https://github.com/alacritty/alacritty/blob/3eb15387addf2861e07fbc02c3aa628725199333/alacritty_terminal/tests/ref.rs">Alacritty recording</a>
+  uses its original screen dimensions and scrollback limit.</p>
+<header>
+  <div><b id="text"></b>Visible text matched</div>
+  <div><b id="style"></b>Text and style matched</div>
+  <div><b id="chunks"></b>Whole and bytewise replays agreed</div>
+</header>
+<main>
+  <nav>
+    <input id="filter" type="search" placeholder="Find a recording" aria-label="Find a recording">
+    <select id="mode" aria-label="Filter results">
+      <option value="all">All recordings</option>
+      <option value="diff">Differences</option>
+      <option value="text">Text differences</option>
+      <option value="style">Style differences only</option>
+      <option value="pass">Matches</option>
+    </select>
+    <div id="cases"></div>
+    <small>Counts show differing cells.</small>
+  </nav>
+  <section id="view">
+    <h2 id="name"></h2>
+    <p id="meta"></p>
+    <div id="legend">
+      <mark>Text differs</mark><mark class="style">Style only</mark>
+      <label><input id="only" type="checkbox" checked> Only changed rows</label>
+    </div>
+    <div id="panes">
+      <article><h3>Alacritty</h3><pre id="expected"></pre></article>
+      <article><h3>Witty</h3><pre id="actual"></pre></article>
+    </div>
+    <p id="detail"></p>
+  </section>
+</main>
+<footer>
+  <p>Point to a highlighted cell for its values. The previews show differences in the final visible
+    text, foreground, background, bold, single underline and reverse video. Blank cells and tab
+    placeholders count as spaces. Combining characters belong to their base cell.</p>
+  <p>The separate bytewise check compares Witty against itself on screen contents, scrollback,
+    cursor position and replies. These tests do not cover keyboard input or native rendering.</p>
+</footer>
+<script>
+  const rows = RECORDINGS;
+  const el = id => document.getElementById(id);
+  const panes = [el('expected'), el('actual')];
+  const score = count => count + ' / ' + rows.length;
+  el('text').textContent = score(rows.filter(r => !r.text).length);
+  el('style').textContent = score(rows.filter(r => !r.diff.length).length);
+  el('chunks').textContent = score(rows.length);
+  let active = rows.find(r => r.diff.length);
+
+  function add(parent, tag, text, cls = '') {
+    const node = document.createElement(tag);
+    node.className = cls;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  function color(value) {
+    if (value < 0) return 'default';
+    if (value < 256) return 'palette ' + value;
+    return '#' + (value - 256).toString(16).padStart(6, '0');
+  }
+
+  function describe([text, fg, bg, bold, underline, reverse]) {
+    return [JSON.stringify(text), 'fg ' + color(fg), 'bg ' + color(bg),
+      bold && 'bold', underline && 'underline', reverse && 'reverse'].filter(Boolean).join(' · ');
+  }
+
+  function inspect([y, x, expected, actual]) {
+    el('detail').textContent = 'Row ' + y + ', column ' + x +
+      '\nAlacritty  ' + describe(expected) + '\nWitty  ' + describe(actual);
+  }
+
+  panes.forEach((pane, side) => {
+    pane.onscroll = () => {
+      panes[1 - side].scrollTop = pane.scrollTop;
+      panes[1 - side].scrollLeft = pane.scrollLeft;
+    };
+  });
+
+  function draw() {
+    el('view').hidden = !active;
+    if (!active) return;
+    const r = active;
+    el('name').textContent = r.case;
+    el('meta').textContent = r.columns + ' × ' + r.rows + ' cells · ' +
+      r.bytes.toLocaleString() + ' bytes · ' + r.text + ' text differences · ' +
+      (r.diff.length - r.text) + ' style-only differences';
+    el('only').disabled = !r.diff.length;
+    const changed = new Map(r.diff.map(d => [d[0] * r.columns + d[1], d]));
+    const lines = new Set(r.diff.map(d => d[0]));
+    panes.forEach((pane, side) => {
+      pane.replaceChildren();
+      r.lines.forEach((line, i) => {
+        if (lines.size && el('only').checked && !lines.has(i + 1)) return;
+        const row = add(pane, 'div', '');
+        add(row, 'i', String(i + 1).padStart(3));
+        line.forEach((text, j) => {
+          const d = changed.get((i + 1) * r.columns + j + 1);
+          if (!d) return add(row, 'span', text);
+          const cls = d[2][0] === d[3][0] ? 'style' : '';
+          const cell = add(row, 'mark', d[2 + side][0], cls);
+          cell.onmouseenter = cell.onclick = () => inspect(d);
+        });
+      });
+      const first = pane.querySelector('mark');
+      pane.scrollTop = 0;
+      pane.scrollLeft = first ? first.offsetLeft - pane.offsetLeft - pane.clientWidth / 2 : 0;
+    });
+    if (r.diff.length) inspect(r.diff[0]);
+    else el('detail').textContent = 'All visible cells matched on the fields checked.';
+  }
+
+  function listing() {
+    const query = el('filter').value.toLowerCase();
+    const mode = el('mode').value;
+    const matches = rows.filter(r => r.case.includes(query) && {
+      all: true, diff: r.diff.length, text: r.text,
+      style: !r.text && r.diff.length, pass: !r.diff.length
+    }[mode]);
+    if (!matches.includes(active)) active = matches[0];
+    const list = el('cases');
+    list.replaceChildren();
+    for (const r of matches) {
+      const button = add(list, 'button', r.case);
+      add(button, 'b', r.diff.length || 'Match', r.diff.length ? 'diff' : '');
+      button.setAttribute('aria-current', r === active);
+      button.onclick = () => {
+        active = r;
+        list.querySelector('[aria-current=true]').setAttribute('aria-current', false);
+        button.setAttribute('aria-current', true);
+        draw();
+      };
+    }
+    if (!matches.length) add(list, 'p', 'No matching recordings.');
+    draw();
+  }
+
+  el('filter').oninput = el('mode').onchange = listing;
+  el('only').onchange = draw;
+  listing();
+</script>
+</html>

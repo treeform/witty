@@ -1,0 +1,337 @@
+import
+  std/[math, strutils, unicode],
+  chroma, silky, vmath,
+  ptys
+
+from pixie import parseTtf
+from screens as terminal import
+  VideoTerminal, TerminalColor, newVideoTerminal, input, resize, cell,
+  historyLen
+
+const
+  FontData = staticRead("../../data/JuliaMono-Regular.ttf")
+  Padding = 14.0'f
+  Background = rgbx(21, 24, 31, 255)
+  Foreground = rgbx(222, 226, 235, 255)
+  CursorColor = rgbx(146, 220, 207, 255)
+  Palette = [
+    0x242833, 0xe87880, 0x95ce8a, 0xebc77e,
+    0x7aa8ef, 0xc598e8, 0x77cecf, 0xd2d7e1,
+    0x757e90, 0xff9295, 0xb0e5a0, 0xffda91,
+    0x9dc2ff, 0xe4b6ff, 0x9ae9e6, 0xffffff
+  ]
+  FunctionKeys = [
+    terminal.KeyF1, terminal.KeyF2, terminal.KeyF3, terminal.KeyF4,
+    terminal.KeyF5, terminal.KeyF6, terminal.KeyF7, terminal.KeyF8,
+    terminal.KeyF9, terminal.KeyF10, terminal.KeyF11, terminal.KeyF12
+  ]
+
+type
+  Selection = object
+    anchor, head: int
+
+proc bounds(selection: Selection): Slice[int] =
+  ## Includes the cells between the two ends of a drag in either direction.
+  let
+    first = min(selection.anchor, selection.head)
+    last = max(selection.anchor, selection.head)
+  first ..< last
+
+proc selected(vt: VideoTerminal, selection: Selection, offset: int): string =
+  ## Copies visible rows without the blank padding at the right edge.
+  let area = selection.bounds()
+  for i in area:
+    if i != area.a and i mod vt.width == 0:
+      result.add('\n')
+    let rune = vt.cell(i mod vt.width, i div vt.width - offset).rune
+    if rune != Rune(0):
+      result.add(rune)
+    else:
+      result.add(' ')
+    if (i + 1) mod vt.width == 0 or i == area.b:
+      while result.len > 0 and result[^1] == ' ':
+        result.setLen(result.len - 1)
+
+proc resolve(color: TerminalColor, fallback: ColorRGBX): ColorRGBX =
+  ## Converts ANSI, xterm color cube, grayscale and true color cells.
+  var value = color.value.int
+  case color.kind
+  of terminal.DefaultColor:
+    return fallback
+  of terminal.IndexedColor:
+    if value < 16:
+      value = Palette[value]
+    elif value < 232:
+      const Levels = [0'u8, 95, 135, 175, 215, 255]
+      let index = value - 16
+      return rgbx(
+        Levels[index div 36],
+        Levels[index div 6 mod 6],
+        Levels[index mod 6],
+        255
+      )
+    else:
+      let level = (8 + (value - 232) * 10).uint8
+      return rgbx(level, level, level, 255)
+  of terminal.RgbColor:
+    discard
+  rgbx((value shr 16).uint8, (value shr 8).uint8, value.uint8, 255)
+
+proc key(button: Button, control, shift, application: bool): string =
+  ## Encodes physical keys that do not produce printable text.
+  if control:
+    case button
+    of KeyA .. KeyZ:
+      return $char(ord(button) - ord(KeyA) + 1)
+    of KeySpace, Key2:
+      return "\0"
+    of KeyLeftBracket:
+      return "\e"
+    of KeyBackslash:
+      return "\x1c"
+    of KeyRightBracket:
+      return "\x1d"
+    of Key6:
+      return "\x1e"
+    of KeyMinus:
+      return "\x1f"
+    else:
+      discard
+  case button
+  of KeyEnter, NumpadEnter:
+    result = "\r"
+  of KeyTab:
+    result = if shift: terminal.KeyBackTab else: "\t"
+  of KeyEscape:
+    result = terminal.KeyEscape
+  of KeyBackspace:
+    result = terminal.KeyBackspace
+  of KeyInsert:
+    result = terminal.KeyInsert
+  of KeyDelete:
+    result = terminal.KeyDelete
+  of KeyPageUp:
+    result = terminal.KeyPageUp
+  of KeyPageDown:
+    result = terminal.KeyPageDown
+  of KeyF1 .. KeyF12:
+    result = FunctionKeys[ord(button) - ord(KeyF1)]
+  of KeyUp, KeyDown, KeyRight, KeyLeft, KeyHome, KeyEnd:
+    let sequence =
+      case button
+      of KeyUp: terminal.KeyUp
+      of KeyDown: terminal.KeyDown
+      of KeyRight: terminal.KeyRight
+      of KeyLeft: terminal.KeyLeft
+      of KeyHome: terminal.KeyHome
+      else: terminal.KeyEnd
+    if control or shift:
+      result = "\e[1;" & $(1 + ord(shift) + 4 * ord(control)) & sequence[^1]
+    elif application:
+      result = "\eO" & sequence[^1]
+    else:
+      result = sequence
+  else:
+    discard
+
+proc draw(
+  sk: Silky,
+  vt: VideoTerminal,
+  size: Vec2,
+  offset: int,
+  selection: Selection,
+  focused: bool
+) =
+  ## Draws the visible grid directly in the Silky frame.
+  sk.clearScreen(Background)
+  let area = selection.bounds()
+  for y in 0 ..< vt.height:
+    for x in 0 ..< vt.width:
+      let
+        (rune, style) = vt.cell(x, y - offset)
+        pos = vec2(Padding) + vec2(x.float32, y.float32) * size
+        cursor = offset == 0 and vt.cursorVisible and
+          x == vt.cursorX and y == vt.cursorY
+      var
+        foreground = style.foreground.resolve(Foreground)
+        background = style.background.resolve(Background)
+      if style.reverse:
+        swap(foreground, background)
+      if y * vt.width + x in area:
+        background = rgbx(57, 79, 105, 255)
+        foreground = Foreground
+      elif cursor and focused:
+        background = CursorColor
+        foreground = Background
+      if background != Background:
+        sk.drawRect(pos, size, background)
+      if rune.int > 32:
+        let glyph = $rune
+        discard sk.drawText("Default", glyph, pos, foreground, clip = false)
+        if style.bold:
+          let shifted = pos + vec2(1 / sk.uiScale, 0)
+          discard sk.drawText(
+            "Default",
+            glyph,
+            shifted,
+            foreground,
+            clip = false
+          )
+      if style.underline or (cursor and not focused):
+        let color = if style.underline: foreground else: CursorColor
+        sk.drawRect(pos + vec2(0, size.y - 2), vec2(size.x, 1), color)
+
+proc run*() =
+  ## Opens one native window and connects it to the local interactive shell.
+  let window = newWindow("Witty", ivec2(920, 560), vsync = false)
+  defer:
+    window.close()
+  let
+    scale = max(1.0'f, window.contentScale)
+    sources = newAtlasSources(1024, 2)
+  window.size = (vec2(920, 560) * scale).ivec2
+  window.makeContextCurrent()
+  loadExtensions()
+  sources.addFont(
+    parseTtf(FontData),
+    "Default",
+    16.0'f,
+    dynamic = true,
+    monospace = true
+  )
+  let
+    sk = newSilky(window, sources, scale)
+    font = sk.atlas.fonts["Default"]
+    size = vec2(round(font.entries[" "][0].advance), ceil(font.lineHeight))
+
+  proc dimensions(): tuple[columns, rows: int] =
+    ## Fits complete cells within the window in logical pixels.
+    let grid = (window.size.vec2 / sk.uiScale - vec2(2 * Padding)) / size
+    (max(1, grid.x.int), max(1, grid.y.int))
+
+  let
+    (columns, rows) = dimensions()
+    vt = newVideoTerminal(
+      columns,
+      rows,
+      historyLimit = 2000,
+      lineFeedReturns = false
+    )
+  var
+    pty = openPty(columns, rows)
+    selection: Selection
+    scroll = 0.0'f
+    dirty = true
+  defer:
+    pty.close()
+
+  proc send(data: string) =
+    ## Returns to the live prompt when the user types.
+    if data.len > 0:
+      try:
+        pty.send(data)
+      except PtyError as error:
+        stderr.writeLine(error.msg)
+        return
+      selection = Selection()
+      scroll = 0
+      dirty = true
+
+  proc mouseIndex(): int =
+    ## Snaps the pointer to the nearest boundary between cells.
+    let
+      grid = (window.mousePos.vec2 / sk.uiScale - vec2(Padding)) / size
+      x = clamp(round(grid.x).int, 0, vt.width)
+      y = clamp(grid.y.int, 0, vt.height - 1)
+    y * vt.width + x
+
+  proc control(): bool =
+    ## Reports whether either Control key is held.
+    window.buttonDown[KeyLeftControl] or window.buttonDown[KeyRightControl]
+
+  proc super(): bool =
+    ## Reports whether either Command or Super key is held.
+    window.buttonDown[KeyLeftSuper] or window.buttonDown[KeyRightSuper]
+
+  window.runeInputEnabled = true
+  window.onFocusChange = proc() =
+    ## Resumes text input after Silky releases focus.
+    window.runeInputEnabled = window.focused
+    dirty = true
+
+  window.onTextInput = proc(text: string) =
+    ## Sends committed UTF-8 without duplicating physical control keys.
+    if not control() and not super() and text.len > 0 and
+      text[0] >= ' ' and text[0] != '\x7f':
+        send(text)
+
+  window.onMouseMove = proc() =
+    ## Extends the selection while the primary mouse button is held.
+    if window.buttonDown[MouseLeft]:
+      selection.head = mouseIndex()
+      dirty = true
+
+  window.onButtonPress = proc(button: Button) =
+    ## Routes shortcuts, including bracketed paste when the shell requests it.
+    let
+      shift = window.buttonDown[KeyLeftShift] or
+        window.buttonDown[KeyRightShift]
+      clipboard = super() or (control() and shift)
+    if button == MouseLeft:
+      let index = mouseIndex()
+      selection = Selection(anchor: index, head: index)
+      dirty = true
+    elif button == KeyC and clipboard:
+      if selection.head != selection.anchor:
+        setClipboardString(vt.selected(selection, scroll.int))
+    elif button == KeyV and clipboard:
+      let text = getClipboardString().replace("\r\n", "\n").replace('\n', '\r')
+      if vt.bracketedPaste:
+        send("\e[200~" & text.replace("\e", "") & "\e[201~")
+      else:
+        send(text)
+    elif super():
+      if button in {KeyQ, KeyW}:
+        window.closeRequested = true
+    elif shift and button in {KeyPageUp, KeyPageDown}:
+      let page = max(1, vt.height - 1).float32
+      selection = Selection()
+      scroll += (if button == KeyPageUp: page else: -page)
+      dirty = true
+    else:
+      send(key(button, control(), shift, vt.applicationCursor))
+
+  window.onResize = proc() =
+    ## Requests a redraw for both window and display scale changes.
+    dirty = true
+
+  window.onFrame = proc() =
+    ## Pumps the PTY even when the screen has not changed.
+    if dirty and not window.minimized:
+      sk.uiScale = max(1.0'f, window.contentScale)
+      let (columns, rows) = dimensions()
+      if (columns, rows) != (vt.width, vt.height):
+        selection = Selection()
+        vt.resize(columns, rows)
+        pty.resize(columns, rows)
+    let data = pty.read()
+    if data.len > 0:
+      selection = Selection()
+      pty.send(vt.input(data))
+      dirty = true
+    if pty.closed:
+      window.closeRequested = true
+    if window.scrollDelta.y != 0:
+      selection = Selection()
+      scroll += window.scrollDelta.y / 3
+      dirty = true
+    if dirty and not window.minimized:
+      scroll = clamp(scroll, 0.0'f, vt.historyLen.float32)
+      sk.beginUi(window, window.size)
+      sk.draw(vt, size, scroll.int, selection, window.focused)
+      sk.endUi()
+      window.swapBuffers()
+      dirty = false
+
+  while not window.closeRequested:
+    waitEvents(12)

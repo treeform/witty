@@ -17,9 +17,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: treeform/setup-nim-action@v6
-      - name: Install dependencies
+      - name: Test terminal emulation
+        run: nim r tests/tests.nim
+      - name: Install desktop dependencies
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           cd ..
-          nimby install -g "${{ github.event.repository.name }}/${{ github.event.repository.name }}.nimble"
-      - run: nim r tests/tests.nim
+          nimby create
+          nimby sync witty/nimby.lock
+      - name: Test the PTY and build Witty
+        if: runner.os != 'Windows'
+        run: |
+          nim r tests/test_ptys.nim
+          nim c -d:release -o:bin/witty src/witty.nim
