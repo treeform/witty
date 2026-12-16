@@ -60,7 +60,7 @@ type
     marks: seq[string]
 
   ParseState = enum
-    Ground, Escape, Charset, Csi, IgnoreCsi, ControlString
+    Ground, Escape, Charset, Csi, CsiIntermediate, IgnoreCsi, ControlString
 
   VideoTerminal* = ref object
     width*, height*: int
@@ -78,7 +78,7 @@ type
     graphics: array[4, bool]
     active: range[0 .. 3]
     intermediate: char
-    wrap, pendingWrap, lineFeedReturns: bool
+    wrap, pendingWrap, lineFeedReturns, allowChecksums: bool
     history: Deque[Line]
     historyLimit: int
     state: ParseState
@@ -198,15 +198,18 @@ proc resize*(vt: VideoTerminal, width, height: int) =
 proc newVideoTerminal*(
   width, height: int,
   historyLimit = 0,
-  lineFeedReturns = true
+  lineFeedReturns = true,
+  allowChecksums = false
 ): VideoTerminal =
   ## Starts a blank screen with optional bounded scrollback.
   ## Plain text starts a new line at column zero. Set lineFeedReturns to
   ## false for PTYs where a separate carriage return controls the column.
+  ## Only enable screen checksum replies for trusted test programs.
   result = VideoTerminal(
     cursorVisible: true,
     wrap: true,
     lineFeedReturns: lineFeedReturns,
+    allowChecksums: allowChecksums,
     historyLimit: historyLimit
   )
   result.resize(width, height)
@@ -513,6 +516,40 @@ proc setModes(vt: VideoTerminal, enable: bool) =
     else:
       discard
 
+proc softReset(vt: VideoTerminal) =
+  ## Resets modes and saved cursor state without moving or erasing the cursor.
+  vt.origin = false
+  vt.insertMode = false
+  vt.top = 0
+  vt.bottom = vt.height - 1
+  vt.wrap = true
+  vt.pendingWrap = false
+  vt.cursorVisible = true
+  vt.applicationCursor = false
+  vt.bracketedPaste = false
+  vt.style = CellStyle()
+  vt.graphics = default(typeof(vt.graphics))
+  vt.active = 0
+  vt.saved = VideoTerminal()
+  vt.prevRune = Rune(0)
+
+proc checksum(vt: VideoTerminal, replies: var string) =
+  ## Reports a rectangular character sum using the xterm 279 convention.
+  if not vt.allowChecksums or vt.last != 5 or vt.params[1] > 1:
+    return
+  let
+    origin = if vt.origin: vt.top else: 0
+    limit = if vt.origin: vt.bottom + 1 else: vt.height
+    top = origin + max(0, vt.params[2] - 1)
+    left = max(0, vt.params[3] - 1)
+    bottom = min(limit, origin + vt.params[4])
+    right = min(vt.width, vt.params[5])
+  var sum = 0
+  for y in top ..< bottom:
+    for x in left ..< right:
+      sum = (sum + vt.text[y * vt.width + x].int) and 0xffff
+  replies.add("\eP" & $vt.params[0] & "!~" & sum.toHex(4) & "\e\\")
+
 proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
   ## Executes a complete control sequence with one-based cursor parameters.
   if code != 'm' and vt.subparams != {}:
@@ -608,7 +645,11 @@ proc dispatch(vt: VideoTerminal, code: char, replies: var string) =
     if param == 5:
       replies.add("\e[0n")
     elif param == 6:
-      replies.add("\e[" & $(vt.cursorY + 1) & ";" & $(vt.cursorX + 1) & "R")
+      let row = vt.cursorY - (if vt.origin: vt.top else: 0)
+      replies.add("\e[" & $(max(0, row) + 1) & ";" & $(vt.cursorX + 1) & "R")
+  of 't':
+    if param == 18 and vt.last == 0:
+      replies.add("\e[8;" & $vt.height & ";" & $vt.width & "t")
   of 'r':
     let bottom =
       if vt.params[1] == 0:
@@ -667,7 +708,8 @@ proc escape(vt: VideoTerminal, code: char) =
       vt.width,
       vt.height,
       vt.historyLimit,
-      vt.lineFeedReturns
+      vt.lineFeedReturns,
+      vt.allowChecksums
     )[]
   else:
     discard
@@ -754,9 +796,22 @@ proc input*(vt: VideoTerminal, s: string): string =
               vt.subparams.incl(vt.last)
         of '?':
           vt.private = true
+        of '!', '*':
+          vt.intermediate = c
+          vt.state = CsiIntermediate
         of '@' .. '~':
           vt.state = Ground
           vt.dispatch(c, result)
+        else:
+          vt.state = IgnoreCsi
+      of CsiIntermediate:
+        if c in {'@' .. '~'}:
+          vt.state = Ground
+          if not vt.private and vt.subparams == {}:
+            if vt.intermediate == '!' and c == 'p':
+              vt.softReset()
+            elif vt.intermediate == '*' and c == 'y':
+              vt.checksum(result)
         else:
           vt.state = IgnoreCsi
       of IgnoreCsi:

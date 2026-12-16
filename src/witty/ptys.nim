@@ -18,6 +18,7 @@ type
     child: Pid
     master: cint
     active: bool
+    exitCode*: int
     pending: string
     offset: int
   WindowSize {.importc: "struct winsize", header: "<sys/ioctl.h>".} = object
@@ -53,7 +54,13 @@ proc reap(pty: var Pty, flags: cint) {.raises: [PtyError].} =
     let pid = waitpid(pty.child, status, flags)
     if pid == 0:
       break
-    if pid > 0 or errno == ECHILD:
+    if pid > 0:
+      if WIFEXITED(status):
+        pty.exitCode = WEXITSTATUS(status).int
+      elif WIFSIGNALED(status):
+        pty.exitCode = 128 + WTERMSIG(status).int
+      pty.child = 0
+    elif errno == ECHILD:
       pty.child = 0
     elif errno != EINTR:
       raise failure("Cannot wait for the shell")
@@ -73,18 +80,17 @@ proc close*(pty: var Pty) {.raises: [PtyError].} =
   discard kill(pty.child, SIGKILL)
   pty.reap(0)
 
-proc openPty*(columns, rows: int): Pty {.raises: [PtyError].} =
-  ## Starts an interactive shell in the current directory on a real PTY.
-  let
-    preferred = getEnv("SHELL")
-    shell =
-      if preferred.len > 0:
-        preferred
-      else:
-        "/bin/sh"
-    executable = shell.cstring
+proc openPty*(
+  columns, rows: int,
+  command: openArray[string]
+): Pty {.raises: [PtyError].} =
+  ## Starts an executable with its argument vector on a controlling PTY.
+  if command.len == 0:
+    raise newException(PtyError, "Missing terminal command.")
+  let executable = command[0].cstring
   if access(executable, X_OK) != 0:
-    raise failure("Cannot run " & shell)
+    raise failure("Cannot run " & command[0])
+  result.exitCode = -1
 
   # Prepare the arguments and environment before forking the GUI process.
   var environment = @["TERM=xterm-256color", "COLORTERM=truecolor"]
@@ -93,7 +99,7 @@ proc openPty*(columns, rows: int): Pty {.raises: [PtyError].} =
       environment.add(key & "=" & value)
   let
     env = allocCStringArray(environment)
-    args = allocCStringArray([shell, "-i"])
+    args = allocCStringArray(command)
   defer:
     deallocCStringArray(args)
     deallocCStringArray(env)
@@ -121,6 +127,11 @@ proc openPty*(columns, rows: int): Pty {.raises: [PtyError].} =
       let error = failure("Cannot configure the terminal")
       result.close()
       raise error
+
+proc openPty*(columns, rows: int): Pty {.raises: [PtyError].} =
+  ## Starts the user's interactive shell in the current directory.
+  let shell = getEnv("SHELL")
+  openPty(columns, rows, [if shell.len == 0: "/bin/sh" else: shell, "-i"])
 
 proc closed*(pty: Pty): bool {.raises: [].} =
   ## Reports whether the output stream has ended.

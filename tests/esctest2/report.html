@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witty esctest2 results</title>
+<style>
+  body { background: #f6f8fa; color: #243047; font: 15px/1.5 system-ui, sans-serif; margin: 3vw auto; padding: 0 16px; max-width: 1050px }
+  h1 { margin: 0 }
+  p { margin: 6px 0 16px }
+  header { display: flex; flex-wrap: wrap; gap: 10px 30px; padding: 16px 0; border-block: 1px solid #cbd4dc }
+  header b { font-size: 22px; display: block }
+  a, b, .Passed { color: #106755 }
+  .Failed { color: #a6361e }
+  .Expected, .Skipped { color: #795717 }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 16px 0 }
+  input, select { font: inherit; padding: 6px; border: 1px solid #cbd4dc; border-radius: 4px; min-width: 0 }
+  input { flex: 1 1 240px }
+  details { border-top: 1px solid #d8e0e7 }
+  summary { font: 14px/1.5 ui-monospace, monospace; padding: 8px; overflow-wrap: anywhere; cursor: pointer }
+  summary:hover { background: #e5eaef }
+  summary b { display: inline-block; min-width: 90px }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; background: #152033; color: #e0e8f2; margin: 0 0 12px }
+</style>
+<h1>Witty esctest2 results</h1>
+<p>Headless 80 × 25 PTY · xterm profile · VT level 5 · checksum 279 ·
+  <a id="upstream">Pinned tests</a> · <a href="esctest.log">Raw log</a></p>
+<header></header>
+<p>Expected failures follow the upstream xterm profile and include disabled options.
+  They count separately from passes. Expand a test to read its log.</p>
+<nav>
+  <input type="search" aria-label="Find tests" placeholder="Search test names or errors">
+  <select aria-label="Filter by result"><option value="">All results</option></select>
+  <span id="count"></span>
+</nav>
+<main></main>
+<script>
+  const {revision, pattern, cases} = RESULTS;
+  const el = selector => document.querySelector(selector);
+  const statusFilter = el('select');
+  el('#upstream').href = 'https://github.com/ThomasDickey/esctest2/tree/' + revision;
+  function add(parent, tag, text, cls = '') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    node.className = cls;
+    parent.append(node);
+    return node;
+  }
+  for (const status of ['Passed', 'Failed', 'Expected', 'Skipped']) {
+    const count = cases.filter(c => c.status === status).length;
+    const box = add(el('header'), 'div', '');
+    add(box, 'b', count, status);
+    box.append(status === 'Expected' ? 'Expected failures' : status);
+    add(statusFilter, 'option', status);
+  }
+  const total = add(el('header'), 'div', '');
+  add(total, 'b', cases.length);
+  total.append('Total');
+  if (pattern !== '.*') add(el('header'), 'code', 'Filter ' + pattern);
+  function render() {
+    const query = el('input').value.toLowerCase();
+    const list = el('main');
+    list.replaceChildren();
+    for (const test of cases) {
+      if (statusFilter.value && test.status !== statusFilter.value) continue;
+      if (query && !(test.name + ' ' + test.details).toLowerCase().includes(query)) continue;
+      const item = add(list, 'details', '');
+      const label = add(item, 'summary', '');
+      add(label, 'b', test.status, test.status);
+      label.append(test.name);
+      add(item, 'pre', test.details);
+    }
+    el('#count').textContent = list.childElementCount + ' of ' + cases.length;
+  }
+  el('input').oninput = statusFilter.onchange = render;
+  render();
+</script>
+</html>

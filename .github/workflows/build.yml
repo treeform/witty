@@ -22,6 +22,14 @@ jobs:
       - name: Replay Alacritty reference tests
         if: runner.os == 'Linux'
         run: nim r -d:release tests/alacritty/tests.nim
+      - name: Run esctest2 cursor, tab and margin checks
+        if: runner.os == 'Linux'
+        run: >-
+          nim r -d:release tests/esctest2/tests.nim
+          '--include=^(CBT|DCS|DECSTBM|HPA|RM|TBC|VPA)Tests[.]'
+      - name: Check vttest cursor movement screens
+        if: runner.os == 'Linux'
+        run: nim r -d:release tests/vttest/tests.nim
       - name: Install desktop dependencies
         if: runner.os != 'Windows'
         shell: bash

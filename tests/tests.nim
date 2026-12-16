@@ -28,6 +28,38 @@ block:
   doAssert screen.input("\e[c") == "\e[?6c"
 
 block:
+  echo "Testing screen reports and opt-in checksum replies"
+  let
+    normal = newVideoTerminal(80, 25)
+    vt = newVideoTerminal(6, 4, allowChecksums = true)
+    query = "\e[17;0;1;1;1;3*y"
+  doAssert normal.input("A " & query & "\e[18t") == "\e[8;25;80t"
+  doAssert normal.input("\ec" & query) == ""
+  discard vt.input("A ")
+  var replies: string
+  for c in query:
+    replies.add(vt.input($c))
+  doAssert replies == "\eP17!~0061\e\\"
+  doAssert vt.input("\e[3;0;1;3;1;3*y") == "\eP3!~0000\e\\"
+  doAssert vt.input("\e[1;2;1;1;1;3*y\e[1*y") == ""
+  doAssert vt.input("\e[2;3r\e[?6hB\e[6n") == "\e[1;2R"
+  doAssert vt.input(query) == "\eP17!~0042\e\\"
+  doAssert vt.input("\ec" & query) == "\eP17!~0000\e\\"
+  vt.resize(8, 5)
+  doAssert vt.input("\e[18t") == "\e[8;5;8t"
+
+block:
+  echo "Testing soft reset without losing screen contents"
+  let vt = newVideoTerminal(5, 4)
+  discard vt.input("abcd\e[2;3r\e[?6h\e[?25l\e[?1h\e[4h\e[1m\e7\e[!p")
+  doAssert vt.cursorVisible and not vt.applicationCursor
+  doAssert vt.input("\e[6n") == "\e[2;1R"
+  discard vt.input("\e8x")
+  doAssert vt.row(0) == "xbcd " and vt.cell(0, 0).style == CellStyle()
+  discard vt.input("\e[H!")
+  doAssert vt.row(0) == "!bcd "
+
+block:
   echo "Testing independent PTY line feeds and carriage returns"
   let screen = newVideoTerminal(5, 2, lineFeedReturns = false)
   for prefix in ["", "\ec", "\e[?1049h", "\e[?1049l"]:

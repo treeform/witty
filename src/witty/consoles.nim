@@ -1,12 +1,12 @@
 import
-  std/[math, strutils, unicode],
+  std/[math, monotimes, os, strutils, times, unicode],
   chroma, silky, vmath,
   ptys
 
-from pixie import parseTtf
+from pixie import flipVertical, newImage, parseTtf, writeFile
 from screens as terminal import
-  VideoTerminal, TerminalColor, newVideoTerminal, input, resize, cell,
-  combining, historyLen
+  VideoTerminal, TerminalColor, WittyError, newVideoTerminal, input, resize,
+  cell, combining, historyLen
 
 const
   FontData = staticRead("../../data/JuliaMono-Regular.ttf")
@@ -27,6 +27,11 @@ const
   ]
 
 type
+  ConsoleView* = object
+    window: Window
+    sk: Silky
+    size: Vec2
+
   Selection = object
     anchor, head: int
 
@@ -218,11 +223,22 @@ proc draw(
       elif cursor and not focused:
         sk.drawRect(pos + vec2(0, size.y - 2), vec2(size.x, 1), CursorColor)
 
-proc run*() =
-  ## Opens one native window and connects it to the local interactive shell.
-  let window = newWindow("Witty", ivec2(920, 560), vsync = false)
+proc openConsole*(
+  initialColumns, initialRows: int,
+  visible = true
+): ConsoleView =
+  ## Creates the same Silky renderer for interactive and invisible windows.
+  let window = newWindow(
+    "Witty",
+    ivec2(920, 560),
+    visible = visible,
+    vsync = false
+  )
   defer:
-    window.close()
+    if result.window == nil:
+      window.close()
+  if not visible and window.visible:
+    raise newException(WittyError, "Failed to create an invisible window.")
   let
     scale = max(1.0'f, window.contentScale)
     sources = newAtlasSources(1024, 2)
@@ -240,6 +256,71 @@ proc run*() =
     sk = newSilky(window, sources, scale)
     font = sk.atlas.fonts["Default"]
     size = vec2(round(font.entries[" "][0].advance), ceil(font.lineHeight))
+  if initialColumns > 0 and initialRows > 0:
+    let grid = vec2(initialColumns.float32, initialRows.float32)
+    window.size = ((grid * size + vec2(2 * Padding)) * scale).ivec2
+  result = ConsoleView(window: window, sk: sk, size: size)
+
+proc close*(view: ConsoleView) =
+  ## Releases the window and its OpenGL context.
+  view.window.close()
+
+proc render(
+  view: ConsoleView,
+  vt: VideoTerminal,
+  offset = 0,
+  selection = Selection()
+) =
+  ## Flushes a complete Silky frame into the window's back buffer.
+  view.sk.beginUi(view.window, view.window.size)
+  view.sk.draw(vt, view.size, offset, selection, view.window.focused)
+  view.sk.endUi()
+
+proc screenshot*(view: ConsoleView, vt: VideoTerminal, path: string) =
+  ## Captures only the terminal framebuffer, before any buffer swap.
+  view.window.makeContextCurrent()
+  view.render(vt)
+  let
+    pixels = view.window.size
+    image = newImage(pixels.x, pixels.y)
+  glReadBuffer(GL_BACK)
+  glReadPixels(
+    0,
+    0,
+    pixels.x,
+    pixels.y,
+    GL_RGBA,
+    GL_UNSIGNED_BYTE,
+    addr image.data[0]
+  )
+  if glGetError() != GL_NO_ERROR:
+    raise newException(WittyError, "Could not read the terminal framebuffer.")
+  image.flipVertical()
+  if path.parentDir.len > 0:
+    createDir(path.parentDir)
+  image.writeFile(path)
+
+proc hasText(vt: VideoTerminal): bool =
+  ## Ignores initialization queries before the program draws its first screen.
+  for rune in vt.text:
+    if rune.int > 32:
+      return true
+
+proc run*(
+  command: seq[string] = @[],
+  initialColumns = 0,
+  initialRows = 0,
+  screenshotPath = ""
+) =
+  ## Runs an interactive terminal or captures the first settled screen.
+  let
+    hidden = screenshotPath.len > 0
+    view = openConsole(initialColumns, initialRows, visible = not hidden)
+    window = view.window
+    sk = view.sk
+    size = view.size
+  defer:
+    view.close()
 
   proc dimensions(): tuple[columns, rows: int] =
     ## Fits complete cells within the window in logical pixels.
@@ -255,12 +336,35 @@ proc run*() =
       lineFeedReturns = false
     )
   var
-    pty = openPty(columns, rows)
+    pty =
+      if command.len > 0:
+        openPty(columns, rows, command)
+      else:
+        openPty(columns, rows)
     selection: Selection
     scroll = 0.0'f
     dirty = true
   defer:
     pty.close()
+
+  if hidden:
+    let deadline = getMonoTime() + initDuration(seconds = 10)
+    var lastOutput = deadline
+    while true:
+      let data = pty.read()
+      if data.len > 0:
+        pty.send(vt.input(data))
+        lastOutput = getMonoTime()
+      let
+        now = getMonoTime()
+        idle = (now - lastOutput).inMilliseconds >= 250
+      if pty.closed or (idle and vt.hasText):
+        view.screenshot(vt, screenshotPath)
+        echo screenshotPath.absolutePath
+        return
+      if now >= deadline:
+        raise newException(WittyError, "Timed out waiting for terminal output.")
+      waitEvents(5)
 
   proc send(data: string) =
     ## Returns to the live prompt when the user types.
@@ -364,9 +468,7 @@ proc run*() =
       dirty = true
     if dirty and not window.minimized:
       scroll = clamp(scroll, 0.0'f, vt.historyLen.float32)
-      sk.beginUi(window, window.size)
-      sk.draw(vt, size, scroll.int, selection, window.focused)
-      sk.endUi()
+      view.render(vt, scroll.int, selection)
       window.swapBuffers()
       dirty = false
 

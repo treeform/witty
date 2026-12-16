@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witty vttest results</title>
+<style>
+  * { box-sizing: border-box }
+  body { background: #f6f8fa; color: #243047; font: 15px/1.5 system-ui, sans-serif;
+         margin: 3vw auto; padding: 0 18px; max-width: 1250px }
+  header, article, button { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+  header { flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid #ccd4df; margin-bottom: 22px }
+  h1, h2, p { margin: 0 }
+  h2 { font-size: 18px }
+  b { color: #106755 }
+  .diff { color: #a6361e }
+  #score { font-size: 20px }
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 2vw }
+  button { background: none; color: inherit; width: 100%; padding: 10px; border: 0;
+           border-radius: 5px; font: inherit; font-size: 14px; cursor: pointer; text-align: left }
+  button:hover { background: #e5eaef }
+  button[aria-current=true] { background: #ceeae4 }
+  article { margin: 0 0 12px; flex-wrap: wrap }
+  img, pre { border-radius: 6px; width: 100%; vertical-align: top }
+  pre { margin: 0; overflow: auto; padding: 14px; color: #dee2eb; background: #15181f;
+        font: 15px/1.4 ui-monospace, Menlo, monospace; font-variant-ligatures: none }
+  footer { margin-top: 14px; font-size: 13px; color: #465770 }
+  @media (max-width: 860px) {
+    main { display: block }
+    nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 16px }
+  }
+</style>
+<header>
+  <div><h1>Witty vttest results</h1><p>Cursor movement menu · 80 columns × 24 rows</p></div>
+  <b id="score"></b>
+</header>
+<main>
+  <nav aria-label="Test screens"></nav>
+  <section>
+    <article>
+      <h2 aria-live="polite"></h2>
+      <label><input type="checkbox"> Show raw text</label>
+    </article>
+    <a title="Open full-size PNG"><img alt=""></a>
+    <pre></pre>
+    <footer>Scores reflect checks on terminal cells. Both column modes use a fixed width of 80.</footer>
+  </section>
+</main>
+<script>
+  const pages = PAGES;
+  const el = selector => document.querySelector(selector);
+  const names = {
+    AlignmentReset: 'Alignment · mode reset', AlignmentSet: 'Alignment · mode set',
+    AutowrapReset: 'Autowrap · mode reset', AutowrapSet: 'Autowrap · mode set',
+    Controls: 'Control characters', Zeros: 'Leading zeros'
+  };
+  const passed = pages.filter(page => page.matched).length;
+  el('#score').textContent = passed + ' / ' + pages.length + ' matched';
+  el('#score').classList.toggle('diff', passed !== pages.length);
+  function draw() {
+    el('a').hidden = el('label').hidden || el('input').checked;
+    el('pre').hidden = !el('a').hidden;
+  }
+  function select(page) {
+    const title = names[page.name] || page.name;
+    pages.forEach((p, i) => el('nav').children[i].setAttribute('aria-current', p === page));
+    el('h2').textContent = title;
+    el('pre').textContent = page.text;
+    el('label').hidden = !page.image;
+    if (page.image) {
+      el('img').alt = title + ' in Witty';
+      el('a').href = el('img').src = page.image;
+    }
+    draw();
+  }
+  el('img').onerror = () => { el('label').hidden = true; draw(); };
+  el('input').onchange = draw;
+  for (const page of pages) {
+    const button = document.createElement('button');
+    const status = document.createElement('b');
+    status.textContent = page.matched ? 'Match' : 'Diff';
+    status.classList.toggle('diff', !page.matched);
+    button.append(names[page.name] || page.name, status);
+    button.onclick = () => select(page);
+    el('nav').append(button);
+  }
+  select(pages.find(page => !page.matched) || pages[0]);
+</script>
+</html>

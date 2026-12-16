@@ -13,6 +13,16 @@ proc readUntil(pty: var Pty, marker: string): string =
 
 putEnv("SHELL", "/bin/sh")
 
+echo "Testing program arguments and exit status"
+block:
+  let command = ["/bin/sh", "-c", "echo \"$1\"; exit 7", "sh", "a b;$TERM"]
+  var pty = openPty(80, 24, command)
+  defer:
+    pty.close()
+  doAssert pty.exitCode == -1
+  doAssert "a b;$TERM" in pty.readUntil("")
+  doAssert pty.closed and pty.exitCode == 7
+
 echo "Testing interactive shell, environment and resizing"
 block:
   var pty = openPty(91, 27)
