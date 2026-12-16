@@ -44,16 +44,30 @@ nim r tests/tests.nim
 nim r tests/test_ptys.nim
 ```
 
-The PTY tests run on macOS and Linux. For a separate comparison against
-recorded Alacritty sessions, run the following from the Witty checkout.
+The PTY tests run on macOS and Linux.
+
+## Alacritty reference tests
+
+From the Witty checkout, replay the 45 pinned Alacritty recordings with Nim
+and Git. This test runs without a window or a Rust toolchain.
 
 ```sh
-nim r tools/reference/compare.nim --help
+nim r -d:release tests/alacritty/tests.nim
 ```
 
-Follow the printed Git commands to fetch the pinned recordings, then run
-`nim r -d:release tools/reference/compare.nim`. Open
-`tmp/reference/report.html` to inspect cell differences. The report compares
-visible text and five style fields. The runner also checks that replaying one
-byte at a time produces the same screen, history, cursor and replies as
-reading each recording all at once.
+The first run fetches the manifest and fixtures into `tmp/alacritty`.
+Later runs verify the revision and fixture files and work offline. Pass
+`--fetch-only` to prepare the cache, or pass a path to an existing checkout
+of the pinned revision. If the cache is incomplete or modified, move it
+aside and rerun the command. Git ignores the checkout and generated reports.
+
+Open `tmp/reference/report.html` to inspect differences by cell, or read
+`tmp/reference/results.json`. The two reference scores cover visible text
+alone and text with foreground, background, bold, underline and reverse video.
+The third score compares Witty's whole and bytewise replays, including
+scrollback, cursor position and replies.
+
+The test fails on a newly mismatched case or inconsistent replay. Known
+differences are listed in `tests/alacritty/tests.nim` and remain visible in
+the scores. To generate the report alone, run
+`nim r -d:release tools/reference/compare.nim`.

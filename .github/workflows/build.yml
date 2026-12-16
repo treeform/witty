@@ -19,6 +19,9 @@ jobs:
       - uses: treeform/setup-nim-action@v6
       - name: Test terminal emulation
         run: nim r tests/tests.nim
+      - name: Replay Alacritty reference tests
+        if: runner.os == 'Linux'
+        run: nim r -d:release tests/alacritty/tests.nim
       - name: Install desktop dependencies
         if: runner.os != 'Windows'
         shell: bash
