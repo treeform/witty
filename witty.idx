@@ -1,0 +1,27 @@
+nimTitle	witty	witty.html	module witty		0
+nim	KEY_UP	witty.html#KEY_UP	const KEY_UP		5
+nim	KEY_DOWN	witty.html#KEY_DOWN	const KEY_DOWN		6
+nim	KEY_RIGHT	witty.html#KEY_RIGHT	const KEY_RIGHT		7
+nim	KEY_LEFT	witty.html#KEY_LEFT	const KEY_LEFT		8
+nim	KEY_HOME	witty.html#KEY_HOME	const KEY_HOME		9
+nim	KEY_END	witty.html#KEY_END	const KEY_END		10
+nim	KEY_INSERT	witty.html#KEY_INSERT	const KEY_INSERT		11
+nim	KEY_BACKSPACE	witty.html#KEY_BACKSPACE	const KEY_BACKSPACE		12
+nim	KEY_ESCAPE	witty.html#KEY_ESCAPE	const KEY_ESCAPE		13
+nim	KEY_BACK_TAB	witty.html#KEY_BACK_TAB	const KEY_BACK_TAB		14
+nim	KEY_PAGE_UP	witty.html#KEY_PAGE_UP	const KEY_PAGE_UP		15
+nim	KEY_PAGE_DOWN	witty.html#KEY_PAGE_DOWN	const KEY_PAGE_DOWN		16
+nim	KEY_F1	witty.html#KEY_F1	const KEY_F1		17
+nim	KEY_F2	witty.html#KEY_F2	const KEY_F2		18
+nim	KEY_F3	witty.html#KEY_F3	const KEY_F3		19
+nim	KEY_F4	witty.html#KEY_F4	const KEY_F4		20
+nim	KEY_F5	witty.html#KEY_F5	const KEY_F5		21
+nim	KEY_F6	witty.html#KEY_F6	const KEY_F6		22
+nim	KEY_F7	witty.html#KEY_F7	const KEY_F7		23
+nim	KEY_F8	witty.html#KEY_F8	const KEY_F8		24
+nim	KEY_F9	witty.html#KEY_F9	const KEY_F9		25
+nim	KEY_F10	witty.html#KEY_F10	const KEY_F10		26
+nim	VideoTerminal	witty.html#VideoTerminal	type VideoTerminal		28
+nim	newVideoTerminal	witty.html#newVideoTerminal,int,int	proc newVideoTerminal(width, height: int): VideoTerminal		50
+nim	input	witty.html#input,VideoTerminal,string	proc input(vt: VideoTerminal; s: string): string		116
+nim	dump	witty.html#dump,VideoTerminal	proc dump(vt: VideoTerminal)		281
