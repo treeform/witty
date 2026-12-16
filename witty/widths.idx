@@ -1,0 +1,2 @@
+nimTitle	widths	witty/widths.html	module src/witty/widths		0
+nim	cellWidth	witty/widths.html#cellWidth,Rune	proc cellWidth(rune: Rune): int		3
