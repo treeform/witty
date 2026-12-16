@@ -1,0 +1,43 @@
+nimTitle	screens	witty/screens.html	module src/witty/screens		0
+nim	KeyUp	witty/screens.html#KeyUp	const KeyUp		4
+nim	KeyDown	witty/screens.html#KeyDown	const KeyDown		5
+nim	KeyRight	witty/screens.html#KeyRight	const KeyRight		6
+nim	KeyLeft	witty/screens.html#KeyLeft	const KeyLeft		7
+nim	KeyHome	witty/screens.html#KeyHome	const KeyHome		8
+nim	KeyEnd	witty/screens.html#KeyEnd	const KeyEnd		9
+nim	KeyInsert	witty/screens.html#KeyInsert	const KeyInsert		10
+nim	KeyDelete	witty/screens.html#KeyDelete	const KeyDelete		11
+nim	KeyBackspace	witty/screens.html#KeyBackspace	const KeyBackspace		12
+nim	KeyEscape	witty/screens.html#KeyEscape	const KeyEscape		13
+nim	KeyBackTab	witty/screens.html#KeyBackTab	const KeyBackTab		14
+nim	KeyPageUp	witty/screens.html#KeyPageUp	const KeyPageUp		15
+nim	KeyPageDown	witty/screens.html#KeyPageDown	const KeyPageDown		16
+nim	KeyF1	witty/screens.html#KeyF1	const KeyF1		17
+nim	KeyF2	witty/screens.html#KeyF2	const KeyF2		18
+nim	KeyF3	witty/screens.html#KeyF3	const KeyF3		19
+nim	KeyF4	witty/screens.html#KeyF4	const KeyF4		20
+nim	KeyF5	witty/screens.html#KeyF5	const KeyF5		21
+nim	KeyF6	witty/screens.html#KeyF6	const KeyF6		22
+nim	KeyF7	witty/screens.html#KeyF7	const KeyF7		23
+nim	KeyF8	witty/screens.html#KeyF8	const KeyF8		24
+nim	KeyF9	witty/screens.html#KeyF9	const KeyF9		25
+nim	KeyF10	witty/screens.html#KeyF10	const KeyF10		26
+nim	KeyF11	witty/screens.html#KeyF11	const KeyF11		27
+nim	KeyF12	witty/screens.html#KeyF12	const KeyF12		28
+nim	WittyError	witty/screens.html#WittyError	object WittyError		31
+nim	DefaultColor	witty/screens.html#DefaultColor	ColorKind.DefaultColor		33
+nim	IndexedColor	witty/screens.html#IndexedColor	ColorKind.IndexedColor		33
+nim	RgbColor	witty/screens.html#RgbColor	ColorKind.RgbColor		33
+nim	ColorKind	witty/screens.html#ColorKind	enum ColorKind		33
+nim	TerminalColor	witty/screens.html#TerminalColor	object TerminalColor		36
+nim	CellStyle	witty/screens.html#CellStyle	object CellStyle		40
+nim	VideoTerminal	witty/screens.html#VideoTerminal	type VideoTerminal		51
+nim	cursorVisable	witty/screens.html#cursorVisable.t,VideoTerminal	template cursorVisable(vt: VideoTerminal): untyped		72
+nim	colors	witty/screens.html#colors,VideoTerminal	proc colors(vt: VideoTerminal): seq[uint8]		76
+nim	alternateScreen	witty/screens.html#alternateScreen,VideoTerminal	proc alternateScreen(vt: VideoTerminal): bool		83
+nim	historyLen	witty/screens.html#historyLen,VideoTerminal	proc historyLen(vt: VideoTerminal): int		87
+nim	cell	witty/screens.html#cell,VideoTerminal,int,int	proc cell(vt: VideoTerminal; x, y: int): tuple[rune: Rune, style: CellStyle]		92
+nim	resize	witty/screens.html#resize,VideoTerminal,int,int	proc resize(vt: VideoTerminal; width, height: int)		118
+nim	newVideoTerminal	witty/screens.html#newVideoTerminal,int,int,int	proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true): VideoTerminal		154
+nim	input	witty/screens.html#input,VideoTerminal,string	proc input(vt: VideoTerminal; s: string): string		495
+nim	dump	witty/screens.html#dump,VideoTerminal	proc dump(vt: VideoTerminal)		576

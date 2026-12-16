@@ -28,116 +28,180 @@
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
       <h1 class="title">Index</h1>
-      Modules: <a href="witty.html">witty</a>.<br/><p /><h2>API symbols</h2>
-<dl><dt><a name="dump" href="#dump"><span>dump:</span></a></dt><dd><ul class="simple">
+      Modules: <a href="witty.html">witty</a>, <a href="witty/screens.html">witty/screens</a>.<br/><p /><h2>API symbols</h2>
+<dl><dt><a name="alternateScreen" href="#alternateScreen"><span>alternateScreen:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: proc dump(vt: VideoTerminal)" href="witty.html#dump%2CVideoTerminal">witty: proc dump(vt: VideoTerminal)</a></li>
+          data-doc-search-tag="screens: proc alternateScreen(vt: VideoTerminal): bool" href="witty/screens.html#alternateScreen%2CVideoTerminal">screens: proc alternateScreen(vt: VideoTerminal): bool</a></li>
+          </ul></dd>
+<dt><a name="cell" href="#cell"><span>cell:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: proc cell(vt: VideoTerminal; x, y: int): tuple[rune: Rune, style: CellStyle]" href="witty/screens.html#cell%2CVideoTerminal%2Cint%2Cint">screens: proc cell(vt: VideoTerminal; x, y: int): tuple[rune: Rune, style: CellStyle]</a></li>
+          </ul></dd>
+<dt><a name="CellStyle" href="#CellStyle"><span>CellStyle:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: object CellStyle" href="witty/screens.html#CellStyle">screens: object CellStyle</a></li>
+          </ul></dd>
+<dt><a name="ColorKind" href="#ColorKind"><span>ColorKind:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: enum ColorKind" href="witty/screens.html#ColorKind">screens: enum ColorKind</a></li>
+          </ul></dd>
+<dt><a name="colors" href="#colors"><span>colors:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: proc colors(vt: VideoTerminal): seq[uint8]" href="witty/screens.html#colors%2CVideoTerminal">screens: proc colors(vt: VideoTerminal): seq[uint8]</a></li>
+          </ul></dd>
+<dt><a name="cursorVisable" href="#cursorVisable"><span>cursorVisable:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: template cursorVisable(vt: VideoTerminal): untyped" href="witty/screens.html#cursorVisable.t%2CVideoTerminal">screens: template cursorVisable(vt: VideoTerminal): untyped</a></li>
+          </ul></dd>
+<dt><a name="DefaultColor" href="#DefaultColor"><span>DefaultColor:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: ColorKind.DefaultColor" href="witty/screens.html#DefaultColor">screens: ColorKind.DefaultColor</a></li>
+          </ul></dd>
+<dt><a name="dump" href="#dump"><span>dump:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: proc dump(vt: VideoTerminal)" href="witty/screens.html#dump%2CVideoTerminal">screens: proc dump(vt: VideoTerminal)</a></li>
+          </ul></dd>
+<dt><a name="historyLen" href="#historyLen"><span>historyLen:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: proc historyLen(vt: VideoTerminal): int" href="witty/screens.html#historyLen%2CVideoTerminal">screens: proc historyLen(vt: VideoTerminal): int</a></li>
+          </ul></dd>
+<dt><a name="IndexedColor" href="#IndexedColor"><span>IndexedColor:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: ColorKind.IndexedColor" href="witty/screens.html#IndexedColor">screens: ColorKind.IndexedColor</a></li>
           </ul></dd>
 <dt><a name="input" href="#input"><span>input:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: proc input(vt: VideoTerminal; s: string): string" href="witty.html#input%2CVideoTerminal%2Cstring">witty: proc input(vt: VideoTerminal; s: string): string</a></li>
+          data-doc-search-tag="screens: proc input(vt: VideoTerminal; s: string): string" href="witty/screens.html#input%2CVideoTerminal%2Cstring">screens: proc input(vt: VideoTerminal; s: string): string</a></li>
           </ul></dd>
-<dt><a name="KEY_BACKSPACE" href="#KEY_BACKSPACE"><span>KEY_BACKSPACE:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyBackspace" href="#KeyBackspace"><span>KeyBackspace:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_BACKSPACE" href="witty.html#KEY_BACKSPACE">witty: const KEY_BACKSPACE</a></li>
+          data-doc-search-tag="screens: const KeyBackspace" href="witty/screens.html#KeyBackspace">screens: const KeyBackspace</a></li>
           </ul></dd>
-<dt><a name="KEY_BACK_TAB" href="#KEY_BACK_TAB"><span>KEY_BACK_TAB:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyBackTab" href="#KeyBackTab"><span>KeyBackTab:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_BACK_TAB" href="witty.html#KEY_BACK_TAB">witty: const KEY_BACK_TAB</a></li>
+          data-doc-search-tag="screens: const KeyBackTab" href="witty/screens.html#KeyBackTab">screens: const KeyBackTab</a></li>
           </ul></dd>
-<dt><a name="KEY_DOWN" href="#KEY_DOWN"><span>KEY_DOWN:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyDelete" href="#KeyDelete"><span>KeyDelete:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_DOWN" href="witty.html#KEY_DOWN">witty: const KEY_DOWN</a></li>
+          data-doc-search-tag="screens: const KeyDelete" href="witty/screens.html#KeyDelete">screens: const KeyDelete</a></li>
           </ul></dd>
-<dt><a name="KEY_END" href="#KEY_END"><span>KEY_END:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyDown" href="#KeyDown"><span>KeyDown:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_END" href="witty.html#KEY_END">witty: const KEY_END</a></li>
+          data-doc-search-tag="screens: const KeyDown" href="witty/screens.html#KeyDown">screens: const KeyDown</a></li>
           </ul></dd>
-<dt><a name="KEY_ESCAPE" href="#KEY_ESCAPE"><span>KEY_ESCAPE:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyEnd" href="#KeyEnd"><span>KeyEnd:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_ESCAPE" href="witty.html#KEY_ESCAPE">witty: const KEY_ESCAPE</a></li>
+          data-doc-search-tag="screens: const KeyEnd" href="witty/screens.html#KeyEnd">screens: const KeyEnd</a></li>
           </ul></dd>
-<dt><a name="KEY_F1" href="#KEY_F1"><span>KEY_F1:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyEscape" href="#KeyEscape"><span>KeyEscape:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F1" href="witty.html#KEY_F1">witty: const KEY_F1</a></li>
+          data-doc-search-tag="screens: const KeyEscape" href="witty/screens.html#KeyEscape">screens: const KeyEscape</a></li>
           </ul></dd>
-<dt><a name="KEY_F10" href="#KEY_F10"><span>KEY_F10:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF1" href="#KeyF1"><span>KeyF1:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F10" href="witty.html#KEY_F10">witty: const KEY_F10</a></li>
+          data-doc-search-tag="screens: const KeyF1" href="witty/screens.html#KeyF1">screens: const KeyF1</a></li>
           </ul></dd>
-<dt><a name="KEY_F2" href="#KEY_F2"><span>KEY_F2:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF10" href="#KeyF10"><span>KeyF10:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F2" href="witty.html#KEY_F2">witty: const KEY_F2</a></li>
+          data-doc-search-tag="screens: const KeyF10" href="witty/screens.html#KeyF10">screens: const KeyF10</a></li>
           </ul></dd>
-<dt><a name="KEY_F3" href="#KEY_F3"><span>KEY_F3:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF11" href="#KeyF11"><span>KeyF11:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F3" href="witty.html#KEY_F3">witty: const KEY_F3</a></li>
+          data-doc-search-tag="screens: const KeyF11" href="witty/screens.html#KeyF11">screens: const KeyF11</a></li>
           </ul></dd>
-<dt><a name="KEY_F4" href="#KEY_F4"><span>KEY_F4:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF12" href="#KeyF12"><span>KeyF12:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F4" href="witty.html#KEY_F4">witty: const KEY_F4</a></li>
+          data-doc-search-tag="screens: const KeyF12" href="witty/screens.html#KeyF12">screens: const KeyF12</a></li>
           </ul></dd>
-<dt><a name="KEY_F5" href="#KEY_F5"><span>KEY_F5:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF2" href="#KeyF2"><span>KeyF2:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F5" href="witty.html#KEY_F5">witty: const KEY_F5</a></li>
+          data-doc-search-tag="screens: const KeyF2" href="witty/screens.html#KeyF2">screens: const KeyF2</a></li>
           </ul></dd>
-<dt><a name="KEY_F6" href="#KEY_F6"><span>KEY_F6:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF3" href="#KeyF3"><span>KeyF3:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F6" href="witty.html#KEY_F6">witty: const KEY_F6</a></li>
+          data-doc-search-tag="screens: const KeyF3" href="witty/screens.html#KeyF3">screens: const KeyF3</a></li>
           </ul></dd>
-<dt><a name="KEY_F7" href="#KEY_F7"><span>KEY_F7:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF4" href="#KeyF4"><span>KeyF4:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F7" href="witty.html#KEY_F7">witty: const KEY_F7</a></li>
+          data-doc-search-tag="screens: const KeyF4" href="witty/screens.html#KeyF4">screens: const KeyF4</a></li>
           </ul></dd>
-<dt><a name="KEY_F8" href="#KEY_F8"><span>KEY_F8:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF5" href="#KeyF5"><span>KeyF5:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F8" href="witty.html#KEY_F8">witty: const KEY_F8</a></li>
+          data-doc-search-tag="screens: const KeyF5" href="witty/screens.html#KeyF5">screens: const KeyF5</a></li>
           </ul></dd>
-<dt><a name="KEY_F9" href="#KEY_F9"><span>KEY_F9:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF6" href="#KeyF6"><span>KeyF6:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_F9" href="witty.html#KEY_F9">witty: const KEY_F9</a></li>
+          data-doc-search-tag="screens: const KeyF6" href="witty/screens.html#KeyF6">screens: const KeyF6</a></li>
           </ul></dd>
-<dt><a name="KEY_HOME" href="#KEY_HOME"><span>KEY_HOME:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF7" href="#KeyF7"><span>KeyF7:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_HOME" href="witty.html#KEY_HOME">witty: const KEY_HOME</a></li>
+          data-doc-search-tag="screens: const KeyF7" href="witty/screens.html#KeyF7">screens: const KeyF7</a></li>
           </ul></dd>
-<dt><a name="KEY_INSERT" href="#KEY_INSERT"><span>KEY_INSERT:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF8" href="#KeyF8"><span>KeyF8:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_INSERT" href="witty.html#KEY_INSERT">witty: const KEY_INSERT</a></li>
+          data-doc-search-tag="screens: const KeyF8" href="witty/screens.html#KeyF8">screens: const KeyF8</a></li>
           </ul></dd>
-<dt><a name="KEY_LEFT" href="#KEY_LEFT"><span>KEY_LEFT:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyF9" href="#KeyF9"><span>KeyF9:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_LEFT" href="witty.html#KEY_LEFT">witty: const KEY_LEFT</a></li>
+          data-doc-search-tag="screens: const KeyF9" href="witty/screens.html#KeyF9">screens: const KeyF9</a></li>
           </ul></dd>
-<dt><a name="KEY_PAGE_DOWN" href="#KEY_PAGE_DOWN"><span>KEY_PAGE_DOWN:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyHome" href="#KeyHome"><span>KeyHome:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_PAGE_DOWN" href="witty.html#KEY_PAGE_DOWN">witty: const KEY_PAGE_DOWN</a></li>
+          data-doc-search-tag="screens: const KeyHome" href="witty/screens.html#KeyHome">screens: const KeyHome</a></li>
           </ul></dd>
-<dt><a name="KEY_PAGE_UP" href="#KEY_PAGE_UP"><span>KEY_PAGE_UP:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyInsert" href="#KeyInsert"><span>KeyInsert:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_PAGE_UP" href="witty.html#KEY_PAGE_UP">witty: const KEY_PAGE_UP</a></li>
+          data-doc-search-tag="screens: const KeyInsert" href="witty/screens.html#KeyInsert">screens: const KeyInsert</a></li>
           </ul></dd>
-<dt><a name="KEY_RIGHT" href="#KEY_RIGHT"><span>KEY_RIGHT:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyLeft" href="#KeyLeft"><span>KeyLeft:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_RIGHT" href="witty.html#KEY_RIGHT">witty: const KEY_RIGHT</a></li>
+          data-doc-search-tag="screens: const KeyLeft" href="witty/screens.html#KeyLeft">screens: const KeyLeft</a></li>
           </ul></dd>
-<dt><a name="KEY_UP" href="#KEY_UP"><span>KEY_UP:</span></a></dt><dd><ul class="simple">
+<dt><a name="KeyPageDown" href="#KeyPageDown"><span>KeyPageDown:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: const KEY_UP" href="witty.html#KEY_UP">witty: const KEY_UP</a></li>
+          data-doc-search-tag="screens: const KeyPageDown" href="witty/screens.html#KeyPageDown">screens: const KeyPageDown</a></li>
+          </ul></dd>
+<dt><a name="KeyPageUp" href="#KeyPageUp"><span>KeyPageUp:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: const KeyPageUp" href="witty/screens.html#KeyPageUp">screens: const KeyPageUp</a></li>
+          </ul></dd>
+<dt><a name="KeyRight" href="#KeyRight"><span>KeyRight:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: const KeyRight" href="witty/screens.html#KeyRight">screens: const KeyRight</a></li>
+          </ul></dd>
+<dt><a name="KeyUp" href="#KeyUp"><span>KeyUp:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: const KeyUp" href="witty/screens.html#KeyUp">screens: const KeyUp</a></li>
           </ul></dd>
 <dt><a name="newVideoTerminal" href="#newVideoTerminal"><span>newVideoTerminal:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: proc newVideoTerminal(width, height: int): VideoTerminal" href="witty.html#newVideoTerminal%2Cint%2Cint">witty: proc newVideoTerminal(width, height: int): VideoTerminal</a></li>
+          data-doc-search-tag="screens: proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true): VideoTerminal" href="witty/screens.html#newVideoTerminal%2Cint%2Cint%2Cint">screens: proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true): VideoTerminal</a></li>
+          </ul></dd>
+<dt><a name="resize" href="#resize"><span>resize:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: proc resize(vt: VideoTerminal; width, height: int)" href="witty/screens.html#resize%2CVideoTerminal%2Cint%2Cint">screens: proc resize(vt: VideoTerminal; width, height: int)</a></li>
+          </ul></dd>
+<dt><a name="RgbColor" href="#RgbColor"><span>RgbColor:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: ColorKind.RgbColor" href="witty/screens.html#RgbColor">screens: ColorKind.RgbColor</a></li>
+          </ul></dd>
+<dt><a name="TerminalColor" href="#TerminalColor"><span>TerminalColor:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: object TerminalColor" href="witty/screens.html#TerminalColor">screens: object TerminalColor</a></li>
           </ul></dd>
 <dt><a name="VideoTerminal" href="#VideoTerminal"><span>VideoTerminal:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="witty: type VideoTerminal" href="witty.html#VideoTerminal">witty: type VideoTerminal</a></li>
+          data-doc-search-tag="screens: type VideoTerminal" href="witty/screens.html#VideoTerminal">screens: type VideoTerminal</a></li>
+          </ul></dd>
+<dt><a name="WittyError" href="#WittyError"><span>WittyError:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: object WittyError" href="witty/screens.html#WittyError">screens: object WittyError</a></li>
           </ul></dd>
 </dl>
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 16:00:57 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 16:10:22 UTC</small>
       </div>
     </div>
   </div>
