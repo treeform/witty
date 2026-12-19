@@ -72,10 +72,17 @@
 <li><a class="reference" href="#CellStyle" title="CellStyle = object
   foreground*, background*, underlineColor*: TerminalColor
   bold*, underline*, reverse*, italic*, strikeout*: bool
+  dim*, blink*, concealed*: bool
   underlineKind*: UnderlineKind
   span*: CellSpan">CellStyle</a></li>
 <li><a class="reference" href="#ColorKind" title="ColorKind = enum
   DefaultColor, IndexedColor, RgbColor">ColorKind</a></li>
+<li><a class="reference" href="#CursorStyle" title="CursorStyle = enum
+  DefaultCursor, BlinkingBlock, SteadyBlock, BlinkingUnderline, SteadyUnderline,
+  BlinkingBar, SteadyBar">CursorStyle</a></li>
+<li><a class="reference" href="#ScrollChange" title="ScrollChange = object
+  rows*: int
+  reset*: bool">ScrollChange</a></li>
 <li><a class="reference" href="#TerminalColor" title="TerminalColor = object
   kind*: ColorKind
   value*: uint32">TerminalColor</a></li>
@@ -85,12 +92,15 @@
 <li><a class="reference" href="#VideoTerminal" title="VideoTerminal = ref object
   width*, height*: int
   cursorX*, cursorY*: int
+  title*: string
   text*: seq[Rune]
   styles*: seq[CellStyle]
   bell*, cursorVisible*, applicationCursor*, bracketedPaste*: bool
   tabStops*: seq[int]
   prevRune*: Rune
-  saved*, primary, alternateSaved: VideoTerminal">VideoTerminal</a></li>
+  saved*, primary, alternate, alternateSaved: VideoTerminal
+  cursorStyle*: CursorStyle
+  scrollChange*: ScrollChange">VideoTerminal</a></li>
 <li><a class="reference" href="#WittyError" title="WittyError = object of CatchableError">WittyError</a></li>
 
     </ul>
@@ -201,7 +211,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="widths.html">widths</a>
+    <a class="reference external" href="widths.html">widths</a>, <a class="reference external" href="colors.html">colors</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -213,8 +223,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L48" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L48" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L56" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L56" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -222,13 +232,14 @@
   <dt><pre><a href="#CellStyle"><span class="Identifier">CellStyle</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">foreground</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">background</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">underlineColor</span><span class="Operator">*</span><span class="Other">:</span> <a href="#TerminalColor"><span class="Identifier">TerminalColor</span></a>
   <span class="Identifier">bold</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">underline</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">reverse</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">italic</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">strikeout</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+  <span class="Identifier">dim</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">blink</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">concealed</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
   <span class="Identifier">underlineKind</span><span class="Operator">*</span><span class="Other">:</span> <a href="#UnderlineKind"><span class="Identifier">UnderlineKind</span></a>
   <span class="Identifier">span</span><span class="Operator">*</span><span class="Other">:</span> <a href="#CellSpan"><span class="Identifier">CellSpan</span></a></pre></dt>
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L51" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L51" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L59" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L59" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -238,8 +249,32 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L37" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L37" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L41" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L41" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="CursorStyle">
+  <dt><pre><a href="#CursorStyle"><span class="Identifier">CursorStyle</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
+  <span class="Identifier">DefaultCursor</span><span class="Other">,</span> <span class="Identifier">BlinkingBlock</span><span class="Other">,</span> <span class="Identifier">SteadyBlock</span><span class="Other">,</span> <span class="Identifier">BlinkingUnderline</span><span class="Other">,</span> <span class="Identifier">SteadyUnderline</span><span class="Other">,</span>
+  <span class="Identifier">BlinkingBar</span><span class="Other">,</span> <span class="Identifier">SteadyBar</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L52" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L52" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="ScrollChange">
+  <dt><pre><a href="#ScrollChange"><span class="Identifier">ScrollChange</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">rows</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">reset</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span></pre></dt>
+  <dd>
+    
+    Describes whole-screen scrolling since the last input began.
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L71" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L71" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -250,8 +285,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L40" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L40" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L44" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L44" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -262,8 +297,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L44" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L44" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L48" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L48" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -271,17 +306,20 @@
   <dt><pre><a href="#VideoTerminal"><span class="Identifier">VideoTerminal</span></a> <span class="Other">=</span> <span class="Keyword">ref</span> <span class="Keyword">object</span>
   <span class="Identifier">width</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">height</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
   <span class="Identifier">cursorX</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">cursorY</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">title</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">string</span>
   <span class="Identifier">text</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">Rune</span><span class="Other">]</span>
   <span class="Identifier">styles</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#CellStyle"><span class="Identifier">CellStyle</span></a><span class="Other">]</span>
   <span class="Identifier">bell</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">cursorVisible</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">applicationCursor</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">bracketedPaste</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
   <span class="Identifier">tabStops</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">int</span><span class="Other">]</span>
   <span class="Identifier">prevRune</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">Rune</span>
-  <span class="Identifier">saved</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">primary</span><span class="Other">,</span> <span class="Identifier">alternateSaved</span><span class="Other">:</span> <a href="#VideoTerminal"><span class="Identifier">VideoTerminal</span></a></pre></dt>
+  <span class="Identifier">saved</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">primary</span><span class="Other">,</span> <span class="Identifier">alternate</span><span class="Other">,</span> <span class="Identifier">alternateSaved</span><span class="Other">:</span> <a href="#VideoTerminal"><span class="Identifier">VideoTerminal</span></a>
+  <span class="Identifier">cursorStyle</span><span class="Operator">*</span><span class="Other">:</span> <a href="#CursorStyle"><span class="Identifier">CursorStyle</span></a>
+  <span class="Identifier">scrollChange</span><span class="Operator">*</span><span class="Other">:</span> <a href="#ScrollChange"><span class="Identifier">ScrollChange</span></a></pre></dt>
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L65" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L65" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L80" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L80" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -290,8 +328,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L35" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L35" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L39" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L39" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -306,8 +344,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L14" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L14" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L16" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L16" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -316,8 +354,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L16" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L16" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L18" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L18" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -326,8 +364,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L13" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L13" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L15" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L15" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -336,8 +374,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L7" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L7" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L9" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L9" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -346,8 +384,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L11" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L11" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L13" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L13" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -356,8 +394,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L15" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L15" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L17" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L17" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -366,8 +404,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L19" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L19" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L21" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L21" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -376,8 +414,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L20" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L20" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L22" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L22" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -386,8 +424,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L21" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L21" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L23" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L23" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -396,8 +434,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L22" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L22" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L24" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L24" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -406,8 +444,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L23" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L23" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L25" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L25" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -416,8 +454,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L24" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L24" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L26" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L26" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -426,8 +464,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L25" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L25" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L27" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L27" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -436,8 +474,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L26" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L26" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L28" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L28" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -446,8 +484,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L27" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L27" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L29" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L29" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -456,8 +494,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L28" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L28" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L30" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L30" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -466,8 +504,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L29" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L29" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L31" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L31" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -476,8 +514,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L30" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L30" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L32" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L32" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -486,8 +524,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L10" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L10" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L12" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L12" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -496,8 +534,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L12" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L12" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L14" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L14" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -506,8 +544,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L9" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L9" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L11" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L11" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -516,8 +554,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L18" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L18" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L20" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L20" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -526,8 +564,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L17" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L17" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L19" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L19" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -536,8 +574,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L8" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L8" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L10" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L10" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -546,8 +584,8 @@
   <dd>
     
     
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L6" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L6" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L8" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L8" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -564,8 +602,8 @@
   <dd>
     
     Reports whether a full-screen program has hidden the primary screen.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L103" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L103" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L122" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L122" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -578,8 +616,8 @@
   <dd>
     
     Reads a screen cell or a negative row in scrollback, padding with blanks.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L112" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L112" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L131" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L131" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -591,8 +629,8 @@
   <dd>
     
     Returns the original indexed foreground view of the screen.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L96" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L96" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L115" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L115" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -605,8 +643,8 @@
   <dd>
     
     Returns the UTF-8 marks attached to a base cell, including scrollback.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L126" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L126" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L145" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L145" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -618,8 +656,8 @@
   <dd>
     
     Prints the current terminal window inside a border.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L823" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L823" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L1125" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L1125" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -631,8 +669,8 @@
   <dd>
     
     Counts retained lines above the current screen.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L107" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L107" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L126" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L126" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -645,8 +683,8 @@
   <dd>
     
     Consumes arbitrary PTY chunks and returns all replies in order.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L717" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L717" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L986" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L986" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -659,9 +697,9 @@
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">WittyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Starts a blank screen with optional bounded scrollback. Plain text starts a new line at column zero. Set lineFeedReturns to false for PTYs where a separate carriage return controls the column. Only enable screen checksum replies for trusted test programs.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L198" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L198" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    Starts a blank screen with optional bounded scrollback. Plain text starts a new line at column zero. Set lineFeedReturns to false for PTYs where a separate carriage return controls the column. Only enable screen checksum and style readback for trusted programs.
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L226" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L226" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -674,8 +712,8 @@
   <dd>
     
     Preserves the overlapping cells and keeps the cursor in view.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L154" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L154" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L180" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L180" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -693,8 +731,8 @@
   <dd>
     
     Preserves the original spelling of the cursor flag.
-    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L92" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L92" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/treeform/witty/tree/master/src/witty/screens.nim#L111" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/treeform/witty/edit/devel/src/witty/screens.nim#L111" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -710,7 +748,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-19 18:10:59 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-19 20:52:17 UTC</small>
       </div>
     </div>
   </div>

@@ -28,10 +28,22 @@
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
       <h1 class="title">Index</h1>
-      Modules: <a href="witty.html">witty</a>, <a href="witty/screens.html">witty/screens</a>, <a href="witty/widths.html">witty/widths</a>.<br/><p /><h2>API symbols</h2>
+      Modules: <a href="witty.html">witty</a>, <a href="witty/colors.html">witty/colors</a>, <a href="witty/screens.html">witty/screens</a>, <a href="witty/widths.html">witty/widths</a>.<br/><p /><h2>API symbols</h2>
 <dl><dt><a name="alternateScreen" href="#alternateScreen"><span>alternateScreen:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="screens: proc alternateScreen(vt: VideoTerminal): bool" href="witty/screens.html#alternateScreen%2CVideoTerminal">screens: proc alternateScreen(vt: VideoTerminal): bool</a></li>
+          </ul></dd>
+<dt><a name="BlinkingBar" href="#BlinkingBar"><span>BlinkingBar:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.BlinkingBar" href="witty/screens.html#BlinkingBar">screens: CursorStyle.BlinkingBar</a></li>
+          </ul></dd>
+<dt><a name="BlinkingBlock" href="#BlinkingBlock"><span>BlinkingBlock:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.BlinkingBlock" href="witty/screens.html#BlinkingBlock">screens: CursorStyle.BlinkingBlock</a></li>
+          </ul></dd>
+<dt><a name="BlinkingUnderline" href="#BlinkingUnderline"><span>BlinkingUnderline:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.BlinkingUnderline" href="witty/screens.html#BlinkingUnderline">screens: CursorStyle.BlinkingUnderline</a></li>
           </ul></dd>
 <dt><a name="cell" href="#cell"><span>cell:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -53,6 +65,10 @@
 <li><a class="reference external"
           data-doc-search-tag="screens: enum ColorKind" href="witty/screens.html#ColorKind">screens: enum ColorKind</a></li>
           </ul></dd>
+<dt><a name="colorReply" href="#colorReply"><span>colorReply:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="colors: proc colorReply(payload: string; bell = false): string" href="witty/colors.html#colorReply%2Cstring">colors: proc colorReply(payload: string; bell = false): string</a></li>
+          </ul></dd>
 <dt><a name="colors" href="#colors"><span>colors:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="screens: proc colors(vt: VideoTerminal): seq[uint8]" href="witty/screens.html#colors%2CVideoTerminal">screens: proc colors(vt: VideoTerminal): seq[uint8]</a></li>
@@ -65,6 +81,10 @@
 <li><a class="reference external"
           data-doc-search-tag="screens: UnderlineKind.CurlyUnderline" href="witty/screens.html#CurlyUnderline">screens: UnderlineKind.CurlyUnderline</a></li>
           </ul></dd>
+<dt><a name="CursorStyle" href="#CursorStyle"><span>CursorStyle:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: enum CursorStyle" href="witty/screens.html#CursorStyle">screens: enum CursorStyle</a></li>
+          </ul></dd>
 <dt><a name="cursorVisable" href="#cursorVisable"><span>cursorVisable:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="screens: template cursorVisable(vt: VideoTerminal): untyped" href="witty/screens.html#cursorVisable.t%2CVideoTerminal">screens: template cursorVisable(vt: VideoTerminal): untyped</a></li>
@@ -73,9 +93,21 @@
 <li><a class="reference external"
           data-doc-search-tag="screens: UnderlineKind.DashedUnderline" href="witty/screens.html#DashedUnderline">screens: UnderlineKind.DashedUnderline</a></li>
           </ul></dd>
+<dt><a name="DefaultBackground" href="#DefaultBackground"><span>DefaultBackground:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="colors: const DefaultBackground" href="witty/colors.html#DefaultBackground">colors: const DefaultBackground</a></li>
+          </ul></dd>
 <dt><a name="DefaultColor" href="#DefaultColor"><span>DefaultColor:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="screens: ColorKind.DefaultColor" href="witty/screens.html#DefaultColor">screens: ColorKind.DefaultColor</a></li>
+          </ul></dd>
+<dt><a name="DefaultCursor" href="#DefaultCursor"><span>DefaultCursor:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.DefaultCursor" href="witty/screens.html#DefaultCursor">screens: CursorStyle.DefaultCursor</a></li>
+          </ul></dd>
+<dt><a name="DefaultForeground" href="#DefaultForeground"><span>DefaultForeground:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="colors: const DefaultForeground" href="witty/colors.html#DefaultForeground">colors: const DefaultForeground</a></li>
           </ul></dd>
 <dt><a name="DottedUnderline" href="#DottedUnderline"><span>DottedUnderline:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -219,9 +251,25 @@
 <li><a class="reference external"
           data-doc-search-tag="screens: ColorKind.RgbColor" href="witty/screens.html#RgbColor">screens: ColorKind.RgbColor</a></li>
           </ul></dd>
+<dt><a name="ScrollChange" href="#ScrollChange"><span>ScrollChange:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: object ScrollChange" href="witty/screens.html#ScrollChange">screens: object ScrollChange</a></li>
+          </ul></dd>
 <dt><a name="SingleUnderline" href="#SingleUnderline"><span>SingleUnderline:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="screens: UnderlineKind.SingleUnderline" href="witty/screens.html#SingleUnderline">screens: UnderlineKind.SingleUnderline</a></li>
+          </ul></dd>
+<dt><a name="SteadyBar" href="#SteadyBar"><span>SteadyBar:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.SteadyBar" href="witty/screens.html#SteadyBar">screens: CursorStyle.SteadyBar</a></li>
+          </ul></dd>
+<dt><a name="SteadyBlock" href="#SteadyBlock"><span>SteadyBlock:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.SteadyBlock" href="witty/screens.html#SteadyBlock">screens: CursorStyle.SteadyBlock</a></li>
+          </ul></dd>
+<dt><a name="SteadyUnderline" href="#SteadyUnderline"><span>SteadyUnderline:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="screens: CursorStyle.SteadyUnderline" href="witty/screens.html#SteadyUnderline">screens: CursorStyle.SteadyUnderline</a></li>
           </ul></dd>
 <dt><a name="TerminalColor" href="#TerminalColor"><span>TerminalColor:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -251,7 +299,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-19 18:10:59 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-19 20:52:17 UTC</small>
       </div>
     </div>
   </div>

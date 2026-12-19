@@ -1,54 +1,63 @@
 nimTitle	screens	witty/screens.html	module src/witty/screens		0
-nim	KeyUp	witty/screens.html#KeyUp	const KeyUp		6
-nim	KeyDown	witty/screens.html#KeyDown	const KeyDown		7
-nim	KeyRight	witty/screens.html#KeyRight	const KeyRight		8
-nim	KeyLeft	witty/screens.html#KeyLeft	const KeyLeft		9
-nim	KeyHome	witty/screens.html#KeyHome	const KeyHome		10
-nim	KeyEnd	witty/screens.html#KeyEnd	const KeyEnd		11
-nim	KeyInsert	witty/screens.html#KeyInsert	const KeyInsert		12
-nim	KeyDelete	witty/screens.html#KeyDelete	const KeyDelete		13
-nim	KeyBackspace	witty/screens.html#KeyBackspace	const KeyBackspace		14
-nim	KeyEscape	witty/screens.html#KeyEscape	const KeyEscape		15
-nim	KeyBackTab	witty/screens.html#KeyBackTab	const KeyBackTab		16
-nim	KeyPageUp	witty/screens.html#KeyPageUp	const KeyPageUp		17
-nim	KeyPageDown	witty/screens.html#KeyPageDown	const KeyPageDown		18
-nim	KeyF1	witty/screens.html#KeyF1	const KeyF1		19
-nim	KeyF2	witty/screens.html#KeyF2	const KeyF2		20
-nim	KeyF3	witty/screens.html#KeyF3	const KeyF3		21
-nim	KeyF4	witty/screens.html#KeyF4	const KeyF4		22
-nim	KeyF5	witty/screens.html#KeyF5	const KeyF5		23
-nim	KeyF6	witty/screens.html#KeyF6	const KeyF6		24
-nim	KeyF7	witty/screens.html#KeyF7	const KeyF7		25
-nim	KeyF8	witty/screens.html#KeyF8	const KeyF8		26
-nim	KeyF9	witty/screens.html#KeyF9	const KeyF9		27
-nim	KeyF10	witty/screens.html#KeyF10	const KeyF10		28
-nim	KeyF11	witty/screens.html#KeyF11	const KeyF11		29
-nim	KeyF12	witty/screens.html#KeyF12	const KeyF12		30
-nim	WittyError	witty/screens.html#WittyError	object WittyError		35
-nim	DefaultColor	witty/screens.html#DefaultColor	ColorKind.DefaultColor		37
-nim	IndexedColor	witty/screens.html#IndexedColor	ColorKind.IndexedColor		37
-nim	RgbColor	witty/screens.html#RgbColor	ColorKind.RgbColor		37
-nim	ColorKind	witty/screens.html#ColorKind	enum ColorKind		37
-nim	TerminalColor	witty/screens.html#TerminalColor	object TerminalColor		40
-nim	SingleUnderline	witty/screens.html#SingleUnderline	UnderlineKind.SingleUnderline		44
-nim	DoubleUnderline	witty/screens.html#DoubleUnderline	UnderlineKind.DoubleUnderline		44
-nim	CurlyUnderline	witty/screens.html#CurlyUnderline	UnderlineKind.CurlyUnderline		44
-nim	DottedUnderline	witty/screens.html#DottedUnderline	UnderlineKind.DottedUnderline		44
-nim	DashedUnderline	witty/screens.html#DashedUnderline	UnderlineKind.DashedUnderline		44
-nim	UnderlineKind	witty/screens.html#UnderlineKind	enum UnderlineKind		44
-nim	NormalCell	witty/screens.html#NormalCell	CellSpan.NormalCell		48
-nim	WideCell	witty/screens.html#WideCell	CellSpan.WideCell		48
-nim	WideSpacer	witty/screens.html#WideSpacer	CellSpan.WideSpacer		48
-nim	CellSpan	witty/screens.html#CellSpan	enum CellSpan		48
-nim	CellStyle	witty/screens.html#CellStyle	object CellStyle		51
-nim	VideoTerminal	witty/screens.html#VideoTerminal	type VideoTerminal		65
-nim	cursorVisable	witty/screens.html#cursorVisable.t,VideoTerminal	template cursorVisable(vt: VideoTerminal): untyped		92
-nim	colors	witty/screens.html#colors,VideoTerminal	proc colors(vt: VideoTerminal): seq[uint8]		96
-nim	alternateScreen	witty/screens.html#alternateScreen,VideoTerminal	proc alternateScreen(vt: VideoTerminal): bool		103
-nim	historyLen	witty/screens.html#historyLen,VideoTerminal	proc historyLen(vt: VideoTerminal): int		107
-nim	cell	witty/screens.html#cell,VideoTerminal,int,int	proc cell(vt: VideoTerminal; x, y: int): tuple[rune: Rune, style: CellStyle]		112
-nim	combining	witty/screens.html#combining,VideoTerminal,int,int	proc combining(vt: VideoTerminal; x, y: int): string		126
-nim	resize	witty/screens.html#resize,VideoTerminal,int,int	proc resize(vt: VideoTerminal; width, height: int)		154
-nim	newVideoTerminal	witty/screens.html#newVideoTerminal,int,int,int	proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true;\n                 allowChecksums = false): VideoTerminal		198
-nim	input	witty/screens.html#input,VideoTerminal,string	proc input(vt: VideoTerminal; s: string): string		717
-nim	dump	witty/screens.html#dump,VideoTerminal	proc dump(vt: VideoTerminal)		823
+nim	KeyUp	witty/screens.html#KeyUp	const KeyUp		8
+nim	KeyDown	witty/screens.html#KeyDown	const KeyDown		9
+nim	KeyRight	witty/screens.html#KeyRight	const KeyRight		10
+nim	KeyLeft	witty/screens.html#KeyLeft	const KeyLeft		11
+nim	KeyHome	witty/screens.html#KeyHome	const KeyHome		12
+nim	KeyEnd	witty/screens.html#KeyEnd	const KeyEnd		13
+nim	KeyInsert	witty/screens.html#KeyInsert	const KeyInsert		14
+nim	KeyDelete	witty/screens.html#KeyDelete	const KeyDelete		15
+nim	KeyBackspace	witty/screens.html#KeyBackspace	const KeyBackspace		16
+nim	KeyEscape	witty/screens.html#KeyEscape	const KeyEscape		17
+nim	KeyBackTab	witty/screens.html#KeyBackTab	const KeyBackTab		18
+nim	KeyPageUp	witty/screens.html#KeyPageUp	const KeyPageUp		19
+nim	KeyPageDown	witty/screens.html#KeyPageDown	const KeyPageDown		20
+nim	KeyF1	witty/screens.html#KeyF1	const KeyF1		21
+nim	KeyF2	witty/screens.html#KeyF2	const KeyF2		22
+nim	KeyF3	witty/screens.html#KeyF3	const KeyF3		23
+nim	KeyF4	witty/screens.html#KeyF4	const KeyF4		24
+nim	KeyF5	witty/screens.html#KeyF5	const KeyF5		25
+nim	KeyF6	witty/screens.html#KeyF6	const KeyF6		26
+nim	KeyF7	witty/screens.html#KeyF7	const KeyF7		27
+nim	KeyF8	witty/screens.html#KeyF8	const KeyF8		28
+nim	KeyF9	witty/screens.html#KeyF9	const KeyF9		29
+nim	KeyF10	witty/screens.html#KeyF10	const KeyF10		30
+nim	KeyF11	witty/screens.html#KeyF11	const KeyF11		31
+nim	KeyF12	witty/screens.html#KeyF12	const KeyF12		32
+nim	WittyError	witty/screens.html#WittyError	object WittyError		39
+nim	DefaultColor	witty/screens.html#DefaultColor	ColorKind.DefaultColor		41
+nim	IndexedColor	witty/screens.html#IndexedColor	ColorKind.IndexedColor		41
+nim	RgbColor	witty/screens.html#RgbColor	ColorKind.RgbColor		41
+nim	ColorKind	witty/screens.html#ColorKind	enum ColorKind		41
+nim	TerminalColor	witty/screens.html#TerminalColor	object TerminalColor		44
+nim	SingleUnderline	witty/screens.html#SingleUnderline	UnderlineKind.SingleUnderline		48
+nim	DoubleUnderline	witty/screens.html#DoubleUnderline	UnderlineKind.DoubleUnderline		48
+nim	CurlyUnderline	witty/screens.html#CurlyUnderline	UnderlineKind.CurlyUnderline		48
+nim	DottedUnderline	witty/screens.html#DottedUnderline	UnderlineKind.DottedUnderline		48
+nim	DashedUnderline	witty/screens.html#DashedUnderline	UnderlineKind.DashedUnderline		48
+nim	UnderlineKind	witty/screens.html#UnderlineKind	enum UnderlineKind		48
+nim	DefaultCursor	witty/screens.html#DefaultCursor	CursorStyle.DefaultCursor		52
+nim	BlinkingBlock	witty/screens.html#BlinkingBlock	CursorStyle.BlinkingBlock		52
+nim	SteadyBlock	witty/screens.html#SteadyBlock	CursorStyle.SteadyBlock		52
+nim	BlinkingUnderline	witty/screens.html#BlinkingUnderline	CursorStyle.BlinkingUnderline		52
+nim	SteadyUnderline	witty/screens.html#SteadyUnderline	CursorStyle.SteadyUnderline		52
+nim	BlinkingBar	witty/screens.html#BlinkingBar	CursorStyle.BlinkingBar		52
+nim	SteadyBar	witty/screens.html#SteadyBar	CursorStyle.SteadyBar		52
+nim	CursorStyle	witty/screens.html#CursorStyle	enum CursorStyle		52
+nim	NormalCell	witty/screens.html#NormalCell	CellSpan.NormalCell		56
+nim	WideCell	witty/screens.html#WideCell	CellSpan.WideCell		56
+nim	WideSpacer	witty/screens.html#WideSpacer	CellSpan.WideSpacer		56
+nim	CellSpan	witty/screens.html#CellSpan	enum CellSpan		56
+nim	CellStyle	witty/screens.html#CellStyle	object CellStyle		59
+nim	ScrollChange	witty/screens.html#ScrollChange	object ScrollChange		71
+nim	VideoTerminal	witty/screens.html#VideoTerminal	type VideoTerminal		80
+nim	cursorVisable	witty/screens.html#cursorVisable.t,VideoTerminal	template cursorVisable(vt: VideoTerminal): untyped		111
+nim	colors	witty/screens.html#colors,VideoTerminal	proc colors(vt: VideoTerminal): seq[uint8]		115
+nim	alternateScreen	witty/screens.html#alternateScreen,VideoTerminal	proc alternateScreen(vt: VideoTerminal): bool		122
+nim	historyLen	witty/screens.html#historyLen,VideoTerminal	proc historyLen(vt: VideoTerminal): int		126
+nim	cell	witty/screens.html#cell,VideoTerminal,int,int	proc cell(vt: VideoTerminal; x, y: int): tuple[rune: Rune, style: CellStyle]		131
+nim	combining	witty/screens.html#combining,VideoTerminal,int,int	proc combining(vt: VideoTerminal; x, y: int): string		145
+nim	resize	witty/screens.html#resize,VideoTerminal,int,int	proc resize(vt: VideoTerminal; width, height: int)		180
+nim	newVideoTerminal	witty/screens.html#newVideoTerminal,int,int,int	proc newVideoTerminal(width, height: int; historyLimit = 0; lineFeedReturns = true;\n                 allowChecksums = false): VideoTerminal		226
+nim	input	witty/screens.html#input,VideoTerminal,string	proc input(vt: VideoTerminal; s: string): string		986
+nim	dump	witty/screens.html#dump,VideoTerminal	proc dump(vt: VideoTerminal)		1125

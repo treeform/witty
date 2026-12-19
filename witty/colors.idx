@@ -1,0 +1,4 @@
+nimTitle	colors	witty/colors.html	module src/witty/colors		0
+nim	DefaultForeground	witty/colors.html#DefaultForeground	const DefaultForeground		4
+nim	DefaultBackground	witty/colors.html#DefaultBackground	const DefaultBackground		5
+nim	colorReply	witty/colors.html#colorReply,string	proc colorReply(payload: string; bell = false): string		16
