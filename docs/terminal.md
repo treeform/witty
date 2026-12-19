@@ -30,6 +30,16 @@ On macOS, run `tools/build_macos.sh` from the repository root to build a
 locally signed `bin/Witty.app`. The executable embeds JuliaMono for the
 terminal and Rubik for the zoom toast, so it can run from any folder.
 
+On Windows, run `nim c -d:release -o:bin/witty.exe src/witty.nim` from the
+repository root. Add the folder containing `witty.exe` to PATH to start Witty
+from any directory. The executable embeds the Windows icon for Explorer, the
+taskbar and the terminal window. After changing the Mac artwork, regenerate
+the Windows sizes with ImageMagick from the repository root.
+
+```sh
+magick data/app-icon.png -define icon:auto-resize=256,128,64,48,40,32,24,20,16 data/witty.ico
+```
+
 ## Smooth output
 
 When new output pushes lines off the top of the screen, Witty glides to
@@ -65,10 +75,6 @@ for maximum throughput or line count to zero to run until Ctrl+C.
 Without an explicit width, Aurora checks the terminal size at the start
 of each packet and uses 80 columns when redirected. Use 64 or more columns
 to see the art. Set a width larger than the window to test wrapping.
-
-On Windows, run `nim c -d:release -o:bin/witty.exe src/witty.nim` from the
-repository root. Add the folder containing `witty.exe` to PATH to start Witty
-from any directory.
 
 ## Invisible screenshots
 

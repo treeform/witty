@@ -12,6 +12,10 @@ from screens as terminal import
 
 when defined(macosx):
   import windy/platforms/macos/macdefs
+elif defined(windows):
+  from windy/platforms/win32/windefs import HICON, ICON_SMALL, ICON_BIG,
+    GetModuleHandleW, LoadImageW, MAKEINTRESOURCE, IMAGE_ICON, SendMessageW,
+    WM_SETICON, DestroyIcon
 
 func opaque(value: int): ColorRGBX =
   ## Converts a packed RGB value to an opaque desktop color.
@@ -47,6 +51,8 @@ type
     window: Window
     sk: Silky
     size: Vec2
+    when defined(windows):
+      icons: array[2, HICON]
 
   Selection = object
     anchor, head: int
@@ -318,10 +324,23 @@ proc openConsole*(
     let grid = vec2(initialColumns.float32, initialRows.float32)
     window.size = ((grid * size + vec2(2 * Padding)) * scale).ivec2
   result = ConsoleView(window: window, sk: sk, size: size)
+  when defined(windows):
+    # Use the executable's icon group for the title bar and task switcher.
+    for kind, logicalSize in [ICON_SMALL: 16, ICON_BIG: 32]:
+      let pixels = round(logicalSize.float32 * scale).int32
+      let icon = LoadImageW(GetModuleHandleW(nil), MAKEINTRESOURCE(1),
+        IMAGE_ICON, pixels, pixels, 0)
+      if icon != 0:
+        discard SendMessageW(window.getHWND(), WM_SETICON, kind, icon)
+        result.icons[kind] = icon
 
 proc close*(view: ConsoleView) =
   ## Releases the window and its OpenGL context.
   view.window.close()
+  when defined(windows):
+    for icon in view.icons:
+      if icon != 0:
+        discard DestroyIcon(icon)
 
 proc drawZoom(sk: Silky, label: string) =
   ## Matches Runway's zoom toast while keeping the terminal font separate.
