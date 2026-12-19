@@ -1,23 +1,35 @@
 import
   std/[math, monotimes, os, strutils, times, unicode],
   chroma, silky, vmath,
-  ptys
+  ./colors, ptys, scrolls, zooms
 
-from pixie import flipVertical, newImage, parseTtf, writeFile
+from pixie import
+  HorizontalAlignment, VerticalAlignment, flipVertical, newImage, parseTtf,
+  rect, writeFile
 from screens as terminal import
   VideoTerminal, TerminalColor, WittyError, newVideoTerminal, input, resize,
-  cell, combining, historyLen
+  cell, combining, historyLen, CursorStyle
 
 when defined(macosx):
   import windy/platforms/macos/macdefs
 
+func opaque(value: int): ColorRGBX =
+  ## Converts a packed RGB value to an opaque desktop color.
+  rgbx((value shr 16).uint8, (value shr 8).uint8, value.uint8, 255)
+
 const
   AppName = "Witty"
+  OutputBudget = initDuration(milliseconds = 8)
   FontData = staticRead("../../data/JuliaMono-Regular.ttf")
+  ToastFontData = staticRead("../../data/Rubik-Regular.ttf")
   Padding = 14.0'f
-  Background = rgbx(21, 24, 31, 255)
-  Foreground = rgbx(222, 226, 235, 255)
+  Background = opaque(DefaultBackground)
+  Foreground = opaque(DefaultForeground)
   CursorColor = rgbx(146, 220, 207, 255)
+  ZoomToast = """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40">
+      <rect width="48" height="40" rx="20" fill="#050505"/>
+    </svg>"""
   Palette = [
     0x242833, 0xe87880, 0x95ce8a, 0xebc77e,
     0x7aa8ef, 0xc598e8, 0x77cecf, 0xd2d7e1,
@@ -86,7 +98,7 @@ proc resolve(color: TerminalColor, fallback: ColorRGBX): ColorRGBX =
       return rgbx(level, level, level, 255)
   of terminal.RgbColor:
     discard
-  rgbx((value shr 16).uint8, (value shr 8).uint8, value.uint8, 255)
+  opaque(value)
 
 proc key(button: Button, control, shift, application: bool): string =
   ## Encodes physical keys that do not produce printable text.
@@ -178,54 +190,85 @@ proc draw(
   vt: VideoTerminal,
   size: Vec2,
   offset: int,
+  lag: float32,
   selection: Selection,
-  focused: bool
-) =
-  ## Draws the visible grid directly in the Silky frame.
+  focused, blinkOn: bool
+): bool =
+  ## Draws the grid and reports whether a blink timer needs to repaint it.
   sk.clearScreen(Background)
-  let area = selection.bounds()
-  for y in 0 ..< vt.height:
+  let
+    area = selection.bounds()
+    rows = lag.int
+    dy = round((lag - rows.float32) * size.y * sk.uiScale) / sk.uiScale
+    cursorBlinks = focused and vt.cursorStyle in {
+      BlinkingBlock, BlinkingUnderline, BlinkingBar
+    }
+  if dy > 0:
+    sk.pushClipRect(rect(0, Padding, sk.rootSize.x, vt.height.float32 * size.y))
+  # Include the outgoing row while the next one slides in at the bottom.
+  for y in -ord(dy > 0) ..< vt.height:
+    let row = y - offset - rows
     # Paint each wide glyph after its spacer's background.
     for x in countdown(vt.width - 1, 0):
       let
-        (rune, style) = vt.cell(x, y - offset)
-        marks = vt.combining(x, y - offset)
-        pos = vec2(Padding) + vec2(x.float32, y.float32) * size
-        cursor = offset == 0 and vt.cursorVisible and
-          x == vt.cursorX and y == vt.cursorY
+        (rune, style) = vt.cell(x, row)
+        marks = vt.combining(x, row)
+        pos = vec2(Padding, Padding + dy) + vec2(x.float32, y.float32) * size
+        atCursor = offset == 0 and vt.cursorVisible and
+          x == vt.cursorX and row == vt.cursorY
+        blinkCursor = atCursor and cursorBlinks
+        cursor = atCursor and (not blinkCursor or blinkOn)
+        visible = not style.concealed and (not style.blink or blinkOn)
+      if blinkCursor or style.blink:
+        result = true
       var
         foreground = style.foreground.resolve(Foreground)
         background = style.background.resolve(Background)
       if style.reverse:
         swap(foreground, background)
+      if style.dim:
+        foreground = rgbx(
+          ((foreground.r.int + background.r.int) div 2).uint8,
+          ((foreground.g.int + background.g.int) div 2).uint8,
+          ((foreground.b.int + background.b.int) div 2).uint8,
+          255
+        )
       if y * vt.width + x in area:
         background = rgbx(57, 79, 105, 255)
         foreground = Foreground
-      elif cursor and focused:
+      elif cursor and focused and vt.cursorStyle <= SteadyBlock:
         background = CursorColor
         foreground = Background
       if background != Background:
         sk.drawRect(pos, size, background)
-      if style.span != terminal.WideSpacer and (rune.int > 32 or marks.len > 0):
-        var glyph = if rune == Rune(0): " " else: $rune
-        glyph.add(marks)
-        discard sk.drawText("Default", glyph, pos, foreground, clip = false)
-        if style.bold:
-          let shifted = pos + vec2(1 / sk.uiScale, 0)
-          discard sk.drawText(
-            "Default",
-            glyph,
-            shifted,
-            foreground,
-            clip = false
-          )
-      if style.strikeout:
+      if visible and style.span != terminal.WideSpacer and
+        (rune.int > 32 or marks.len > 0):
+          var glyph = if rune == Rune(0): " " else: $rune
+          glyph.add(marks)
+          discard sk.drawText("Default", glyph, pos, foreground, clip = false)
+          if style.bold:
+            let shifted = pos + vec2(1 / sk.uiScale, 0)
+            discard sk.drawText(
+              "Default",
+              glyph,
+              shifted,
+              foreground,
+              clip = false
+            )
+      if visible and style.strikeout:
         let middle = pos + vec2(0, floor(size.y / 2))
         sk.drawRect(middle, vec2(size.x, 1), foreground)
-      if style.underline:
+      if visible and style.underline:
         sk.drawUnderline(pos, size, style, foreground)
-      elif cursor and not focused:
-        sk.drawRect(pos + vec2(0, size.y - 2), vec2(size.x, 1), CursorColor)
+      if cursor:
+        if not focused or
+          vt.cursorStyle in {BlinkingUnderline, SteadyUnderline}:
+            let bottom = pos + vec2(0, size.y - 2)
+            sk.drawRect(bottom, vec2(size.x, 1), CursorColor)
+        elif vt.cursorStyle in {BlinkingBar, SteadyBar}:
+          sk.drawRect(pos, vec2(2, size.y), CursorColor)
+  if dy > 0:
+    sk.popClipRect()
 
 when defined(macosx):
   objc:
@@ -258,6 +301,8 @@ proc openConsole*(
   window.size = (vec2(920, 560) * scale).ivec2
   window.makeContextCurrent()
   loadExtensions()
+  sources.addSvg("toast.9patch", ZoomToast)
+  sources.addFont(parseTtf(ToastFontData), "Toast", 17.0'f, dynamic = true)
   sources.addFont(
     parseTtf(FontData),
     "Default",
@@ -278,21 +323,53 @@ proc close*(view: ConsoleView) =
   ## Releases the window and its OpenGL context.
   view.window.close()
 
+proc drawZoom(sk: Silky, label: string) =
+  ## Matches Runway's zoom toast while keeping the terminal font separate.
+  let
+    size = vec2(sk.getTextSize("Toast", label).x + 40, 40)
+    pos = vec2((sk.rootSize.x - size.x) / 2, sk.rootSize.y - size.y - 24)
+  sk.pushLayer(PopupsLayer)
+  sk.draw9Patch("toast.9patch", 0, 20, 0, 20, pos, size)
+  discard sk.drawText(
+    "Toast",
+    label,
+    pos,
+    rgbx(255, 255, 255, 255),
+    maxWidth = size.x,
+    maxHeight = size.y,
+    hAlign = CenterAlign,
+    vAlign = MiddleAlign
+  )
+  sk.popLayer()
+
 proc render(
   view: ConsoleView,
   vt: VideoTerminal,
   offset = 0,
-  selection = Selection()
-) =
+  selection = Selection(),
+  blinkOn = true,
+  zoomLabel = "",
+  lag = 0.0'f
+): bool =
   ## Flushes a complete Silky frame into the window's back buffer.
   view.sk.beginUi(view.window, view.window.size)
-  view.sk.draw(vt, view.size, offset, selection, view.window.focused)
+  result = view.sk.draw(
+    vt,
+    view.size,
+    offset,
+    lag,
+    selection,
+    view.window.focused,
+    blinkOn
+  )
+  if zoomLabel.len > 0:
+    view.sk.drawZoom(zoomLabel)
   view.sk.endUi()
 
 proc screenshot*(view: ConsoleView, vt: VideoTerminal, path: string) =
   ## Captures only the terminal framebuffer, before any buffer swap.
   view.window.makeContextCurrent()
-  view.render(vt)
+  discard view.render(vt)
   let
     pixels = view.window.size
     image = newImage(pixels.x, pixels.y)
@@ -355,8 +432,16 @@ proc run*(
       else:
         openPty(columns, rows)
     selection: Selection
+    zoom: Zoom
+    lastTitle: string
+    motion: ScrollMotion
+    visibleLag = 0.0'f
     scroll = 0.0'f
+    busy = false
     dirty = true
+    blinking = false
+    blinkOn = true
+    lastBlink = getMonoTime()
   defer:
     pty.close()
 
@@ -399,6 +484,12 @@ proc run*(
       y = clamp(grid.y.int, 0, vt.height - 1)
     y * vt.width + x
 
+  proc stopMotion() =
+    ## Anchors manual scrolling and selection at the nearest displayed row.
+    scroll += round(visibleLag)
+    visibleLag = 0
+    reset(motion)
+
   proc control(): bool =
     ## Reports whether either Control key is held.
     window.buttonDown[KeyLeftControl] or window.buttonDown[KeyRightControl]
@@ -432,6 +523,7 @@ proc run*(
         window.buttonDown[KeyRightShift]
       clipboard = super() or (control() and shift)
     if button == MouseLeft:
+      stopMotion()
       let index = mouseIndex()
       selection = Selection(anchor: index, head: index)
       dirty = true
@@ -444,14 +536,19 @@ proc run*(
         send("\e[200~" & text.replace("\e", "") & "\e[201~")
       else:
         send(text)
+    elif (control() or super()) and zoom.handleKey(button, shift):
+      dirty = true
     elif super():
       if button in {KeyQ, KeyW}:
         window.closeRequested = true
     elif shift and button in {KeyPageUp, KeyPageDown}:
       let page = max(1, vt.height - 1).float32
+      stopMotion()
       selection = Selection()
       scroll += (if button == KeyPageUp: page else: -page)
       dirty = true
+    elif vt.newLine and button in {KeyEnter, NumpadEnter}:
+      send("\r\n")
     else:
       send(key(button, control(), shift, vt.applicationCursor))
 
@@ -461,29 +558,72 @@ proc run*(
 
   window.onFrame = proc() =
     ## Pumps the PTY even when the screen has not changed.
+    if zoom.expire():
+      dirty = true
     if dirty and not window.minimized:
-      sk.uiScale = max(1.0'f, window.contentScale)
+      sk.uiScale = zoom.scale(window.contentScale)
       let (columns, rows) = dimensions()
       if (columns, rows) != (vt.width, vt.height):
         selection = Selection()
+        reset(motion)
+        visibleLag = 0
         vt.resize(columns, rows)
         pty.resize(columns, rows)
-    let data = pty.read()
-    if data.len > 0:
+    # A busy PTY can yield as little as one kilobyte per read on macOS.
+    let started = getMonoTime()
+    busy = false
+    while true:
+      let data = pty.read()
+      if data.len == 0:
+        break
       selection = Selection()
       pty.send(vt.input(data))
+      let now = getMonoTime()
+      if scroll.int == 0 and not window.buttonDown[MouseLeft]:
+        motion.advance(vt.scrollChange, vt.historyLen, now)
       dirty = true
+      if now - started >= OutputBudget:
+        busy = true
+        break
+    if vt.title != lastTitle:
+      lastTitle = vt.title
+      window.title =
+        if lastTitle.len == 0:
+          AppName
+        else:
+          AppName & " (" & lastTitle & ")"
     if pty.closed:
       window.closeRequested = true
     if window.scrollDelta.y != 0:
+      stopMotion()
       selection = Selection()
       scroll += window.scrollDelta.y / 3
       dirty = true
+    if blinking and (getMonoTime() - lastBlink).inMilliseconds >= 500:
+      lastBlink = getMonoTime()
+      blinkOn = not blinkOn
+      dirty = true
     if dirty and not window.minimized:
       scroll = clamp(scroll, 0.0'f, vt.historyLen.float32)
-      view.render(vt, scroll.int, selection)
+      if not blinking:
+        blinkOn = true
+        lastBlink = getMonoTime()
+      visibleLag = motion.lag(getMonoTime())
+      blinking = view.render(
+        vt,
+        scroll.int,
+        selection,
+        blinkOn,
+        zoom.label,
+        visibleLag
+      )
       window.swapBuffers()
-      dirty = false
+      dirty = visibleLag > 0
 
   while not window.closeRequested:
-    waitEvents(12)
+    if busy:
+      waitEvents(0)
+    elif visibleLag > 0:
+      waitEvents(8)
+    else:
+      waitEvents(12)

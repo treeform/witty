@@ -4,6 +4,11 @@ Witty opens a single Silky window with an interactive shell on macOS and
 Linux. It uses `$SHELL` or falls back to `/bin/sh`. The shell starts in the
 current directory. Exiting the shell closes the window.
 
+Programs can set the window title with OSC 0 or OSC 2. For example,
+`printf '\033]2;Aurora\007'` sets the title to `Witty (Aurora)`.
+An empty title restores `Witty`. The terminal library exposes the text
+without the app name as `vt.title`.
+
 ## Build and run
 
 Use Nim 2.2.4 or newer, a C compiler, Nimby and Git. From a fresh directory
@@ -20,8 +25,23 @@ In an existing Nimby workspace, skip `nimby create`. Use a separate workspace
 if the pinned versions would change another project's dependencies.
 
 On macOS, run `tools/build_macos.sh` from the repository root to build a
-locally signed `bin/Witty.app`. The executable embeds JuliaMono, so it can
-run from any folder.
+locally signed `bin/Witty.app`. The executable embeds JuliaMono for the
+terminal and Rubik for the zoom toast, so it can run from any folder.
+
+## Smooth output
+
+When new output pushes lines off the top of the screen, Witty glides to
+the latest row in 300 ms. Lines arriving during a glide share its deadline.
+The shell keeps running while Witty draws the animation. Bursts larger
+than the 2,000-line scrollback skip rows that have already been discarded.
+Full-screen programs using the alternate screen update immediately.
+
+Set `WittyScrollMs` at compile time to change the duration. Use zero for
+instant scrolling.
+
+```sh
+nim c -d:release -d:WittyScrollMs=0 -o:bin/witty src/witty.nim
+```
 
 ## Invisible screenshots
 
@@ -42,6 +62,9 @@ this mode only for programs that can be stopped at the first screen.
 
 ## Controls
 
+- Use Ctrl+Plus or Ctrl+Minus to zoom from 50% to 200% in 10% steps.
+  Ctrl+= also zooms in. Ctrl+0 resets to 100%. On macOS, Command works
+  too. A toast shows the new zoom for three seconds.
 - Scroll through up to 2,000 lines with the wheel or Shift+Page Up and
   Shift+Page Down. Typing returns to the live prompt.
 - Drag to select text. Use Command+C and Command+V on macOS or Ctrl+Shift+C
@@ -59,6 +82,7 @@ carriage return and a line feed. For raw PTY output, pass
 ```sh
 nim r tests/tests.nim
 nim r tests/test_ptys.nim
+nim r tests/test_zooms.nim
 ```
 
 The PTY tests run on macOS and Linux.

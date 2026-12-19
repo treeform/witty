@@ -39,4 +39,5 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           nim r tests/test_ptys.nim
+          nim r tests/test_zooms.nim
           nim c -d:release -o:bin/witty src/witty.nim
