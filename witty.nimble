@@ -4,7 +4,7 @@ description = "A Silky desktop terminal and a pure Nim terminal emulator."
 license     = "MIT"
 srcDir      = "src"
 
-when defined(macosx) or defined(linux):
+when defined(macosx) or defined(linux) or defined(windows):
   binDir = "bin"
   bin = @["witty"]
 

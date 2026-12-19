@@ -14,6 +14,8 @@ VT100 terminal emulation in pure Nim.
 
 [API reference](https://treeform.github.io/witty/)
 
+[Build and run the desktop terminal](docs/terminal.md) on Windows, macOS or Linux.
+
 ## About
 
 Witty reads text and VT100 escape sequences into a grid of Unicode characters.

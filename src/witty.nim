@@ -4,7 +4,7 @@ import witty/screens
 export screens
 
 when isMainModule and not defined(nimdoc):
-  when defined(macosx) or defined(linux):
+  when defined(macosx) or defined(linux) or defined(windows):
     import
       std/[os, strutils],
       witty/consoles
@@ -44,4 +44,4 @@ With no arguments, open an interactive shell.
 
     main()
   else:
-    {.error: "The Witty desktop terminal requires macOS or Linux.".}
+    {.error: "The Witty desktop terminal requires Windows, macOS or Linux.".}

@@ -1,8 +1,10 @@
 # Witty desktop terminal
 
-Witty opens a single Silky window with an interactive shell on macOS and
-Linux. It uses `$SHELL` or falls back to `/bin/sh`. The shell starts in the
-current directory. Exiting the shell closes the window.
+Witty opens a single Silky window with an interactive shell in the current
+directory. On Windows 10 version 1809 and later, Witty uses ConPTY and starts
+Windows PowerShell. Run `witty -- cmd.exe` to open Command Prompt.
+On macOS and Linux, Witty uses `$SHELL` or falls back to `/bin/sh`. Exiting
+the shell closes the window.
 
 ## Build and run
 
@@ -22,6 +24,10 @@ if the pinned versions would change another project's dependencies.
 On macOS, run `tools/build_macos.sh` from the repository root to build a
 locally signed `bin/Witty.app`. The executable embeds JuliaMono, so it can
 run from any folder.
+
+On Windows, run `nim c -d:release -o:bin/witty.exe src/witty.nim` from the
+repository root. Add the folder containing `witty.exe` to PATH to start Witty
+from any directory.
 
 ## Invisible screenshots
 
@@ -61,7 +67,8 @@ nim r tests/tests.nim
 nim r tests/test_ptys.nim
 ```
 
-The PTY tests run on macOS and Linux.
+The Windows PTY tests exercise PowerShell and Command Prompt. The macOS and
+Linux PTY tests exercise an interactive POSIX shell.
 
 ## Alacritty reference tests
 
