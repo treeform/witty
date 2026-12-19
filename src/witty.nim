@@ -14,8 +14,23 @@ With no arguments, open an interactive shell.
 --screenshot saves the first settled screen without showing the window.
 --invisible alone saves tmp/witty.png."""
 
+    when defined(macosx):
+      proc prepareAppPath() =
+        ## Dock launches can omit Homebrew from the shell's search path.
+        if not getAppDir().endsWith(".app/Contents/MacOS"):
+          return
+        var path = getEnv("PATH")
+        if path.len == 0:
+          path = "/usr/bin:/bin:/usr/sbin:/sbin"
+        for directory in ["/opt/homebrew/bin", "/usr/local/bin"]:
+          if directory notin path.split(':') and dirExists(directory):
+            path.add(":" & directory)
+        putEnv("PATH", path)
+
     proc main() =
       ## Keeps application options separate from the child program's arguments.
+      when defined(macosx):
+        prepareAppPath()
       let args = commandLineParams()
       var
         path: string

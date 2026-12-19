@@ -24,9 +24,11 @@
 <h1>Witty esctest2 results</h1>
 <p>Headless 80 × 25 PTY · xterm profile · VT level 5 · checksum 279 ·
   <a id="upstream">Pinned tests</a> · <a href="esctest.log">Raw log</a></p>
+<p id="scope" hidden></p>
 <header></header>
-<p>Expected failures follow the upstream xterm profile and include disabled options.
-  They count separately from passes. Expand a test to read its log.</p>
+<p>The score includes passes and failures, including known differences.
+  Upstream expected failures and skipped tests count separately.
+  Expand a test to read its log.</p>
 <nav>
   <input type="search" aria-label="Find tests" placeholder="Search test names or errors">
   <select aria-label="Filter by result"><option value="">All results</option></select>
@@ -34,7 +36,7 @@
 </nav>
 <main></main>
 <script>
-  const {revision, pattern, cases} = RESULTS;
+  const {revision, pattern, scope, excluded, cases} = RESULTS;
   const el = selector => document.querySelector(selector);
   const statusFilter = el('select');
   el('#upstream').href = 'https://github.com/ThomasDickey/esctest2/tree/' + revision;
@@ -45,6 +47,15 @@
     parent.append(node);
     return node;
   }
+  if (scope) {
+    el('#scope').hidden = false;
+    el('#scope').textContent = scope + ' ' + excluded + ' excluded. Run with --full to include them.';
+  }
+  const scored = cases.filter(c => c.status === 'Passed' || c.status === 'Failed');
+  const passed = scored.filter(c => c.status === 'Passed').length;
+  const score = add(el('header'), 'div', '');
+  add(score, 'b', passed + ' / ' + scored.length);
+  score.append(scope ? 'Witty core score' : 'Scored tests');
   for (const status of ['Passed', 'Failed', 'Expected', 'Skipped']) {
     const count = cases.filter(c => c.status === status).length;
     const box = add(el('header'), 'div', '');
@@ -55,7 +66,7 @@
   const total = add(el('header'), 'div', '');
   add(total, 'b', cases.length);
   total.append('Total');
-  if (pattern !== '.*') add(el('header'), 'code', 'Filter ' + pattern);
+  if (!scope && pattern !== '.*') add(el('header'), 'code', 'Filter ' + pattern);
   function render() {
     const query = el('input').value.toLowerCase();
     const list = el('main');
@@ -67,6 +78,7 @@
       const label = add(item, 'summary', '');
       add(label, 'b', test.status, test.status);
       label.append(test.name);
+      if (test.note) add(item, 'p', test.note);
       add(item, 'pre', test.details);
     }
     el('#count').textContent = list.childElementCount + ' of ' + cases.length;

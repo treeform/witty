@@ -6,6 +6,11 @@ Windows PowerShell. Run `witty -- cmd.exe` to open Command Prompt.
 On macOS and Linux, Witty uses `$SHELL` or falls back to `/bin/sh`. Exiting
 the shell closes the window.
 
+Programs can set the window title with OSC 0 or OSC 2. For example,
+`printf '\033]2;Aurora\007'` sets the title to `Witty (Aurora)`.
+An empty title restores `Witty`. The terminal library exposes the text
+without the app name as `vt.title`.
+
 ## Build and run
 
 Use Nim 2.2.4 or newer, a C compiler, Nimby and Git. From a fresh directory
@@ -22,8 +27,44 @@ In an existing Nimby workspace, skip `nimby create`. Use a separate workspace
 if the pinned versions would change another project's dependencies.
 
 On macOS, run `tools/build_macos.sh` from the repository root to build a
-locally signed `bin/Witty.app`. The executable embeds JuliaMono, so it can
-run from any folder.
+locally signed `bin/Witty.app`. The executable embeds JuliaMono for the
+terminal and Rubik for the zoom toast, so it can run from any folder.
+
+## Smooth output
+
+When new output pushes lines off the top of the screen, Witty glides to
+the latest row in 300 ms. Lines arriving during a glide share its deadline.
+The shell keeps running while Witty draws the animation. Bursts larger
+than the 2,000-line scrollback skip rows that have already been discarded.
+Full-screen programs using the alternate screen update immediately.
+
+Set `WittyScrollMs` at compile time to change the duration. Use zero for
+instant scrolling.
+
+```sh
+nim c -d:release -d:WittyScrollMs=0 -o:bin/witty src/witty.nim
+```
+
+## Aurora terminal stress test
+
+Aurora prints fictional mech, spacecraft and nuclear reactor telemetry.
+Each 27-line packet combines ASCII charts, instrument tables, pixel art
+and syntax-highlighted Nim. The generator writes ANSI to standard output
+and runs in Witty or another terminal.
+
+```sh
+nim c -d:release -o:bin/stress tests/stress.nim
+bin/stress --speed 12 --width 80 --lines 540
+bin/stress 0 132 100000
+```
+
+The positional arguments are lines per second, columns per line and total
+lines. The default is 18 lines per second for 540 lines. Set speed to zero
+for maximum throughput or line count to zero to run until Ctrl+C.
+
+Without an explicit width, Aurora checks the terminal size at the start
+of each packet and uses 80 columns when redirected. Use 64 or more columns
+to see the art. Set a width larger than the window to test wrapping.
 
 On Windows, run `nim c -d:release -o:bin/witty.exe src/witty.nim` from the
 repository root. Add the folder containing `witty.exe` to PATH to start Witty
@@ -48,6 +89,9 @@ this mode only for programs that can be stopped at the first screen.
 
 ## Controls
 
+- Use Ctrl+Plus or Ctrl+Minus to zoom from 50% to 200% in 10% steps.
+  Ctrl+= also zooms in. Ctrl+0 resets to 100%. On macOS, Command works
+  too. A toast shows the new zoom for three seconds.
 - Scroll through up to 2,000 lines with the wheel or Shift+Page Up and
   Shift+Page Down. Typing returns to the live prompt.
 - Drag to select text. Use Command+C and Command+V on macOS or Ctrl+Shift+C
@@ -65,6 +109,7 @@ carriage return and a line feed. For raw PTY output, pass
 ```sh
 nim r tests/tests.nim
 nim r tests/test_ptys.nim
+nim r tests/test_zooms.nim
 ```
 
 The Windows PTY tests exercise PowerShell and Command Prompt. The macOS and
@@ -110,31 +155,42 @@ the ignored `tmp` directory.
 
 ### esctest2
 
-Run all 640 [esctest2](https://github.com/ThomasDickey/esctest2) cases
-with Python 3, or select tests by name with a Python regular expression.
+The default [esctest2](https://github.com/ThomasDickey/esctest2) run uses
+Python 3 and selects 298 cases by feature before upstream runs or logs them.
+It covers movement, scrolling, margins, editing, screen buffers, styles and
+queries for Witty's modes. The same selection runs in Linux CI.
+
+The other 342 tests cover features outside Witty's scope, including X11
+window controls, title queries, palette changes, legacy device identification,
+8-bit controls, reverse wrapping, protected fields and rectangle editing.
+The desktop ignores requests to move or resize the window, change colors
+or access the clipboard. Programs can query the default foreground and
+background colors with OSC 10 and 11.
 
 ```sh
 nim r -d:release tests/esctest2/tests.nim
+nim r -d:release tests/esctest2/tests.nim --full --report-only
 nim r -d:release tests/esctest2/tests.nim '--include=^DECSTBMTests[.]'
 ```
 
 Open `tmp/esctest2-results/report.html` to filter the results and expand
 individual test logs. The same directory contains `results.json` and
-`esctest.log`. Filtered runs use the `filtered` subdirectory.
+`esctest.log`. The optional 640-case run writes to `full` and custom Python
+regular expressions write to `filtered`.
 
-The runner uses the xterm profile at VT level 5 on an 80 by 25 grid.
-It enables xterm 279 character checksums for this isolated terminal so the
-suite can read the cells. The desktop terminal leaves checksums disabled.
-Window operations, color queries and other unsupported features can fail
-or hit the 100 ms reply timeout. Expected failures follow the upstream
-xterm profile, including its disabled options. They count separately from
-passes.
+All runs use the upstream xterm profile at VT level 5 on an 80 by 25 grid.
+Only the isolated test terminal enables xterm 279 character checksums and
+cell style readback. The score divides passes by passes plus failures.
+Upstream expected failures and skipped tests appear separately.
 
-The command exits with an error for unexpected test failures. Add
-`--report-only` to collect results without failing on those differences.
-An incomplete run or an empty selection still fails. Linux CI runs 29
-cases covering tabs, cursor positioning, scrolling margins, mode resets
-and control strings.
+The core profile counts three known differences as failures and shows them
+in the report. Witty follows Alacritty in keeping the cursor in place during
+screen alignment. Two newline mode tests expect spaces where scrolled rows
+contain empty cells. CI accepts only the specific reported differences and
+fails on new errors. Use `--strict` to fail on every scored difference.
+Full and custom runs are strict by default. Use `--report-only` to collect
+results without failing on differences. Incomplete runs and empty selections
+always fail.
 
 ### vttest
 

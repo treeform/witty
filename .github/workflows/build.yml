@@ -19,14 +19,16 @@ jobs:
       - uses: treeform/setup-nim-action@v6
       - name: Test terminal emulation
         run: nim r tests/tests.nim
+      - name: Test ANSI telemetry
+        run: |
+          nim r tests/test_stress.nim
+          nim r tests/stress.nim --help
       - name: Replay Alacritty reference tests
         if: runner.os == 'Linux'
         run: nim r -d:release tests/alacritty/tests.nim
-      - name: Run esctest2 cursor, tab and margin checks
+      - name: Run Witty's core esctest2 profile
         if: runner.os == 'Linux'
-        run: >-
-          nim r -d:release tests/esctest2/tests.nim
-          '--include=^(CBT|DCS|DECSTBM|HPA|RM|TBC|VPA)Tests[.]'
+        run: nim r -d:release tests/esctest2/tests.nim
       - name: Check vttest cursor movement screens
         if: runner.os == 'Linux'
         run: nim r -d:release tests/vttest/tests.nim
@@ -39,4 +41,5 @@ jobs:
       - name: Test the PTY and build Witty
         run: |
           nim r tests/test_ptys.nim
+          nim r tests/test_zooms.nim
           nim c -d:release -o:bin/witty src/witty.nim
