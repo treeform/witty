@@ -43,6 +43,27 @@ instant scrolling.
 nim c -d:release -d:WittyScrollMs=0 -o:bin/witty src/witty.nim
 ```
 
+## Aurora terminal stress test
+
+Aurora prints fictional mech, spacecraft and nuclear reactor telemetry.
+Each 27-line packet combines ASCII charts, instrument tables, pixel art
+and syntax-highlighted Nim. The generator writes ANSI to standard output
+and runs in Witty or another terminal.
+
+```sh
+nim c -d:release -o:bin/stress tests/stress.nim
+bin/stress --speed 12 --width 80 --lines 540
+bin/stress 0 132 100000
+```
+
+The positional arguments are lines per second, columns per line and total
+lines. The default is 18 lines per second for 540 lines. Set speed to zero
+for maximum throughput or line count to zero to run until Ctrl+C.
+
+Without an explicit width, Aurora checks the terminal size at the start
+of each packet and uses 80 columns when redirected. Use 64 or more columns
+to see the art. Set a width larger than the window to test wrapping.
+
 ## Invisible screenshots
 
 Run Witty with `--invisible` to save a single PNG to `tmp/witty.png` and
