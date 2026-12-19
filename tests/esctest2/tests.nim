@@ -1,6 +1,6 @@
 import
   std/[monotimes, os, strutils, times],
-  ../../src/witty, ../../src/witty/ptys, ../sources, reports
+  ../../src/witty, ../../src/witty/ptys, ../sources, profiles, reports
 
 const
   Repository = "https://github.com/ThomasDickey/esctest2.git"
@@ -8,9 +8,12 @@ const
   Output = Temp / "esctest2-results"
   Columns = 80
   Rows = 25
-  Usage = """nim r -d:release tests/esctest2/tests.nim [--include=regex] [--report-only]
+  Usage = """nim r -d:release tests/esctest2/tests.nim [options]
 Run the pinned esctest2 suite in a headless Witty terminal.
-Pass --include=regex to select tests by their upstream names.
+By default only Witty's core terminal tests run.
+Pass --full for every upstream test, including window operations.
+Pass --include=regex to select any tests by their upstream names.
+Pass --strict to fail even on known differences in the core profile.
 Pass --report-only to report test failures without exiting with an error.
 Pass --fetch-only to download the tests without running them."""
 
@@ -52,15 +55,24 @@ proc testEsctest() =
   ## Selects the pinned suite or a subset by its upstream test names.
   let args = commandLineParams()
   var
-    pattern = ".*"
+    pattern = Core
+    selected = false
+    strict = false
     reportOnly = false
   if args == @["--help"]:
     echo Usage
     return
   for arg in args:
-    if arg.startsWith("--include=") and arg.len > "--include=".len:
-      pattern = arg["--include=".len .. ^1]
-    elif arg == "--report-only":
+    if not selected and arg == "--full":
+      pattern = ".*"
+      selected = true
+    elif not selected and arg.startsWith("--include=") and
+      arg.len > "--include=".len:
+        pattern = arg["--include=".len .. ^1]
+        selected = true
+    elif arg == "--strict" and not reportOnly:
+      strict = true
+    elif arg == "--report-only" and not strict:
       reportOnly = true
     elif args != @["--fetch-only"]:
       quit(Usage)
@@ -69,14 +81,21 @@ proc testEsctest() =
     echo "esctest2 sources ready in ", source
     return
   let
-    folder = if pattern == ".*": Output else: Output / "filtered"
+    folder =
+      case pattern
+      of Core: Output
+      of ".*": Output / "full"
+      else: Output / "filtered"
     log = folder / "esctest.log"
   createDir(folder)
   for name in ["esctest.log", "report.html", "results.json"]:
     removeFile(folder / name)
+  if pattern == Core:
+    echo Scope
+    echo FullCount - CoreCount, " out of scope. Use --full for all tests."
   echo "Running esctest2 in Witty with the xterm profile"
   runSuite(source, pattern, log)
-  let failures = report(folder, Revision, pattern)
+  let failures = report(folder, Revision, pattern, strict)
   if failures > 0 and not reportOnly:
     quit(QuitFailure)
 

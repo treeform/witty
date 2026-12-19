@@ -1,6 +1,6 @@
 import
   std/[json, os, strutils],
-  ../../src/witty
+  ../../src/witty, profiles
 
 const
   Report = staticRead("report.html")
@@ -9,7 +9,7 @@ const
 type Outcome = enum
   Passed, Failed, Expected, Skipped
 
-proc report*(folder, revision, pattern: string): int =
+proc report*(folder, revision, pattern: string, strict = false): int =
   ## Verifies per-test outcomes against the upstream summary before scoring.
   let
     log = folder / "esctest.log"
@@ -21,7 +21,10 @@ proc report*(folder, revision, pattern: string): int =
     summary = data[stop + 1 .. ^1].splitLines()[0].splitWhitespace()
     sections = data[0 ..< stop].split(Start)
     cases = newJArray()
-  var counts: array[Outcome, int]
+    core = pattern == Core
+  var
+    counts: array[Outcome, int]
+    known = 0
   for i in 1 ..< sections.len:
     let
       section = sections[i]
@@ -38,8 +41,19 @@ proc report*(folder, revision, pattern: string): int =
           Skipped
         else:
           raise newException(WittyError, "Missing result for " & name)
+      note =
+        if core and status == Failed:
+          difference(name, details)
+        else:
+          ""
+    if note.len > 0:
+      inc known
+    if status == Failed and core:
+      echo name, (if note.len > 0: "  " & note else: "  Failed")
     inc counts[status]
-    cases.add(%*{"name": name, "status": $status, "details": details})
+    cases.add(%*{
+      "name": name, "status": $status, "details": details, "note": note
+    })
 
   if cases.len == 0:
     raise newException(WittyError, "No matching esctest2 tests. See " & log)
@@ -48,16 +62,26 @@ proc report*(folder, revision, pattern: string): int =
     summary[4] != $(counts[Expected] + counts[Skipped]) or
     summary[7] != $counts[Failed]:
       raise newException(WittyError, "Invalid esctest2 summary. See " & log)
-  if pattern == ".*" and cases.len != 640:
-    raise newException(WittyError, "Incomplete esctest2 test catalog.")
+  if (pattern == ".*" and cases.len != FullCount) or
+    (pattern == Core and cases.len != CoreCount):
+      raise newException(WittyError, "Incomplete esctest2 test catalog.")
   let
-    results = %*{"revision": revision, "pattern": pattern, "cases": cases}
+    results = %*{
+      "revision": revision,
+      "pattern": pattern,
+      "scope": (if core: Scope else: ""),
+      "excluded": FullCount - cases.len,
+      "cases": cases
+    }
     json = $results
     html = Report.replace("RESULTS", json.replace("<", "\\u003c"))
   writeFile(folder / "results.json", json)
   writeFile(folder / "report.html", html)
-  echo counts[Passed], "/", cases.len, " esctest2 tests passed"
-  echo counts[Failed], " failed, ", counts[Expected], " expected failures, ",
+  echo counts[Passed], "/", counts[Passed] + counts[Failed],
+    " scored esctest2 tests passed (", cases.len, " selected)"
+  echo counts[Failed], " failed, ", counts[Expected], " expected, ",
     counts[Skipped], " skipped"
+  if known > 0:
+    echo known, " known differences included in the failure count"
   echo folder / "report.html"
-  counts[Failed]
+  if strict: counts[Failed] else: counts[Failed] - known

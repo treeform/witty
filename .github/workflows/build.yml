@@ -22,11 +22,9 @@ jobs:
       - name: Replay Alacritty reference tests
         if: runner.os == 'Linux'
         run: nim r -d:release tests/alacritty/tests.nim
-      - name: Run esctest2 cursor, tab and margin checks
+      - name: Run Witty's core esctest2 profile
         if: runner.os == 'Linux'
-        run: >-
-          nim r -d:release tests/esctest2/tests.nim
-          '--include=^(CBT|DCS|DECSTBM|HPA|RM|TBC|VPA)Tests[.]'
+        run: nim r -d:release tests/esctest2/tests.nim
       - name: Check vttest cursor movement screens
         if: runner.os == 'Linux'
         run: nim r -d:release tests/vttest/tests.nim

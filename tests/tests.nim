@@ -1,15 +1,7 @@
 import
   std/[strutils, unicode],
-  ../src/witty
-
-proc row(vt: VideoTerminal, y: int): string =
-  ## Reads one screen row with spaces for empty cells.
-  for x in 0 ..< vt.width:
-    let rune = vt.text[y * vt.width + x]
-    if rune == Rune(0):
-      result.add ' '
-    else:
-      result.add rune
+  ../src/witty,
+  rows, test_colors, test_margins, test_renditions, test_scrolls
 
 block:
   echo "Testing Unicode text and carriage returns"
@@ -75,7 +67,34 @@ block:
   doAssert replies == "\e[2;4R\e[2;5R"
   doAssert vt.row(0) == "é     "
   doAssert vt.row(1) == "  λ!  "
+  doAssert vt.title == "title"
   doAssert not vt.bell
+
+block:
+  echo "Testing terminal window titles"
+  let vt = newVideoTerminal(8, 2)
+  doAssert vt.title == ""
+  doAssert vt.input("\e]0;Aurora\a") == ""
+  for c in "\e]2;Orbit; 月 🌙\e":
+    doAssert vt.input($c) == ""
+    doAssert vt.title == "Aurora"
+  doAssert vt.input("\\") == ""
+  doAssert vt.title == "Orbit; 月 🌙"
+  doAssert vt.input("\e]1;Icon only\a\e]52;c;ignored\a\e[21t") == ""
+  doAssert vt.title == "Orbit; 月 🌙"
+  doAssert vt.input("\e]2;cancelled\x18\e]0;partial\x1a") == ""
+  doAssert vt.title == "Orbit; 月 🌙"
+  doAssert vt.input("\e];  a\0b\r\nc\u202ed  \a") == ""
+  doAssert vt.title == "abcd"
+  doAssert vt.input("\e]2;\xff\a") == ""
+  doAssert vt.title == "abcd"
+  doAssert vt.input("\e]0;" & "x".repeat(1025) & "\a") == ""
+  doAssert vt.title == "abcd"
+  doAssert vt.input("\e]2;\e\\") == ""
+  doAssert vt.title == ""
+  doAssert (vt.cursorX, vt.cursorY) == (0, 0) and not vt.bell
+  discard vt.input("\e]2;test\a\ec")
+  doAssert vt.title == ""
 
 block:
   echo "Testing delayed wrap and scrolling"
@@ -301,3 +320,48 @@ block:
       doAssert false
     except WittyError:
       discard
+
+block:
+  echo "Testing bounded terminal queries and ignored window operations"
+  let vt = newVideoTerminal(8, 4, lineFeedReturns = false)
+  var reply: string
+  for c in "\e]10;?\e\\\e]11;?\a\e[?7$p\e[20h\e[20$p\e[?9999$p":
+    reply.add(vt.input($c))
+  doAssert reply == "\e]10;rgb:dede/e2e2/ebeb\e\\" &
+    "\e]11;rgb:1515/1818/1f1f\a\e[?7;1$y\e[20;1$y\e[?9999;0$y"
+  doAssert vt.newLine and not vt.bell
+  doAssert vt.input("a\vb\fc\nd") == ""
+  doAssert vt.row(1) == "b       " and vt.row(3) == "d       "
+  doAssert vt.input("\e]10;?;?" & "x".repeat(1024) & "\a") == ""
+  doAssert vt.input("\e]10;?\x18\e]52;?\a\e]11;#fff\a") == ""
+  doAssert vt.input("\e[8;10;90t\e[3;5;5t\e[21t\e[18t") == "\e[8;4;8t"
+  doAssert vt.input("\e[?2004h\e[?2004$p") == "\e[?2004;1$y"
+  doAssert vt.input("\e[!p\e[?2004$p") == "\e[?2004;2$y"
+  doAssert not vt.newLine
+
+block:
+  echo "Testing cursor styles and current settings"
+  let vt = newVideoTerminal(8, 4)
+  discard vt.input("\e[5 q\e[2;4r\e[?69h\e[2;5s\e[1;3m")
+  doAssert vt.cursorStyle == BlinkingBar
+  doAssert vt.input("\eP$q q\e\\\eP$qm\e\\") ==
+    "\eP1$r5 q\e\\\eP1$r0;1;3m\e\\"
+  doAssert vt.input("\eP$qr\e\\\eP$qs\e\\") == "\eP1$r2;4r\e\\\eP1$r2;5s\e\\"
+  doAssert vt.input("\eP$qz\e\\") == "\eP0$r\e\\"
+  discard vt.input("\e[!p")
+  doAssert vt.cursorStyle == DefaultCursor
+
+block:
+  echo "Testing a saved primary cursor through alternate screen resizes"
+  let vt = newVideoTerminal(6, 5)
+  discard vt.input("\e[5;1Hsh\e[?1049hedit")
+  vt.resize(6, 2)
+  vt.resize(6, 5)
+  discard vt.input("\e[?1049l$")
+  doAssert vt.row(1) == "sh$   "
+  discard vt.input("\e[?47h\e[Htemp\e[?47l")
+  doAssert vt.row(0) == "      "
+  discard vt.input("\e[?47h")
+  doAssert vt.row(0) == "temp  "
+  discard vt.input("\e[?1047l\e[?47h")
+  doAssert vt.row(0) == "      "

@@ -103,31 +103,42 @@ the ignored `tmp` directory.
 
 ### esctest2
 
-Run all 640 [esctest2](https://github.com/ThomasDickey/esctest2) cases
-with Python 3, or select tests by name with a Python regular expression.
+The default [esctest2](https://github.com/ThomasDickey/esctest2) run uses
+Python 3 and selects 298 cases by feature before upstream runs or logs them.
+It covers movement, scrolling, margins, editing, screen buffers, styles and
+queries for Witty's modes. The same selection runs in Linux CI.
+
+The other 342 tests cover features outside Witty's scope, including X11
+window controls, title queries, palette changes, legacy device identification,
+8-bit controls, reverse wrapping, protected fields and rectangle editing.
+The desktop ignores requests to move or resize the window, change colors
+or access the clipboard. Programs can query the default foreground and
+background colors with OSC 10 and 11.
 
 ```sh
 nim r -d:release tests/esctest2/tests.nim
+nim r -d:release tests/esctest2/tests.nim --full --report-only
 nim r -d:release tests/esctest2/tests.nim '--include=^DECSTBMTests[.]'
 ```
 
 Open `tmp/esctest2-results/report.html` to filter the results and expand
 individual test logs. The same directory contains `results.json` and
-`esctest.log`. Filtered runs use the `filtered` subdirectory.
+`esctest.log`. The optional 640-case run writes to `full` and custom Python
+regular expressions write to `filtered`.
 
-The runner uses the xterm profile at VT level 5 on an 80 by 25 grid.
-It enables xterm 279 character checksums for this isolated terminal so the
-suite can read the cells. The desktop terminal leaves checksums disabled.
-Window operations, color queries and other unsupported features can fail
-or hit the 100 ms reply timeout. Expected failures follow the upstream
-xterm profile, including its disabled options. They count separately from
-passes.
+All runs use the upstream xterm profile at VT level 5 on an 80 by 25 grid.
+Only the isolated test terminal enables xterm 279 character checksums and
+cell style readback. The score divides passes by passes plus failures.
+Upstream expected failures and skipped tests appear separately.
 
-The command exits with an error for unexpected test failures. Add
-`--report-only` to collect results without failing on those differences.
-An incomplete run or an empty selection still fails. Linux CI runs 29
-cases covering tabs, cursor positioning, scrolling margins, mode resets
-and control strings.
+The core profile counts three known differences as failures and shows them
+in the report. Witty follows Alacritty in keeping the cursor in place during
+screen alignment. Two newline mode tests expect spaces where scrolled rows
+contain empty cells. CI accepts only the specific reported differences and
+fails on new errors. Use `--strict` to fail on every scored difference.
+Full and custom runs are strict by default. Use `--report-only` to collect
+results without failing on differences. Incomplete runs and empty selections
+always fail.
 
 ### vttest
 
