@@ -100,10 +100,14 @@ this mode only for programs that can be stopped at the first screen.
   too. A toast shows the new zoom for three seconds.
 - Scroll through up to 2,000 lines with the wheel or Shift+Page Up and
   Shift+Page Down. Typing returns to the live prompt.
-- Drag to select text. Use Command+C and Command+V on macOS or Ctrl+Shift+C
-  and Ctrl+Shift+V on Linux.
-- Ctrl+C interrupts the foreground command. Ctrl+D at an empty prompt
-  usually exits the shell.
+- Drag to select text. The highlight ends at the last character on each row.
+  Copying multiple lines preserves indentation and blank lines between them.
+- On Windows, Ctrl+C copies the selection. With no text selected, Ctrl+C
+  interrupts the foreground command. Ctrl+V pastes. Ctrl+Shift+C and
+  Ctrl+Shift+V also copy and paste.
+- On macOS, use Command+C and Command+V. On Linux, use Ctrl+Shift+C and
+  Ctrl+Shift+V. Ctrl+C interrupts the foreground command on both platforms.
+  Ctrl+D at an empty shell prompt usually exits the shell.
 
 ## Tests
 

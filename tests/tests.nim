@@ -1,7 +1,7 @@
 import
   std/[strutils, unicode],
   ../src/witty,
-  rows, test_colors, test_margins, test_renditions, test_scrolls
+  rows, test_colors, test_margins, test_renditions, test_scrolls, test_selections
 
 block:
   echo "Testing Unicode text and carriage returns"

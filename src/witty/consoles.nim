@@ -1,7 +1,7 @@
 import
   std/[math, monotimes, os, strutils, times, unicode],
   chroma, silky, vmath,
-  ./colors, ptys, scrolls, zooms
+  ./colors, ptys, scrolls, selections, zooms
 
 from pixie import
   HorizontalAlignment, VerticalAlignment, flipVertical, newImage, parseTtf,
@@ -53,33 +53,6 @@ type
     size: Vec2
     when defined(windows):
       icons: array[2, HICON]
-
-  Selection = object
-    anchor, head: int
-
-proc bounds(selection: Selection): Slice[int] =
-  ## Includes the cells between the two ends of a drag in either direction.
-  let
-    first = min(selection.anchor, selection.head)
-    last = max(selection.anchor, selection.head)
-  first ..< last
-
-proc selected(vt: VideoTerminal, selection: Selection, offset: int): string =
-  ## Copies visible rows without the blank padding at the right edge.
-  let area = selection.bounds()
-  for i in area:
-    if i != area.a and i mod vt.width == 0:
-      result.add('\n')
-    let
-      x = i mod vt.width
-      y = i div vt.width - offset
-      (rune, style) = vt.cell(x, y)
-    if style.span != terminal.WideSpacer:
-      result.add(if rune == Rune(0): Rune(' ') else: rune)
-      result.add(vt.combining(x, y))
-    if (i + 1) mod vt.width == 0 or i == area.b:
-      while result.len > 0 and result[^1] == ' ':
-        result.setLen(result.len - 1)
 
 proc resolve(color: TerminalColor, fallback: ColorRGBX): ColorRGBX =
   ## Converts ANSI, xterm color cube, grayscale and true color cells.
@@ -203,7 +176,6 @@ proc draw(
   ## Draws the grid and reports whether a blink timer needs to repaint it.
   sk.clearScreen(Background)
   let
-    area = selection.bounds()
     rows = lag.int
     dy = round((lag - rows.float32) * size.y * sk.uiScale) / sk.uiScale
     cursorBlinks = focused and vt.cursorStyle in {
@@ -214,6 +186,7 @@ proc draw(
   # Include the outgoing row while the next one slides in at the bottom.
   for y in -ord(dy > 0) ..< vt.height:
     let row = y - offset - rows
+    let selected = selection.columns(vt, y, offset + rows)
     # Paint each wide glyph after its spacer's background.
     for x in countdown(vt.width - 1, 0):
       let
@@ -239,7 +212,7 @@ proc draw(
           ((foreground.b.int + background.b.int) div 2).uint8,
           255
         )
-      if y * vt.width + x in area:
+      if x in selected:
         background = rgbx(57, 79, 105, 255)
         foreground = Foreground
       elif cursor and focused and vt.cursorStyle <= SteadyBlock:
@@ -505,7 +478,7 @@ proc run*(
 
   proc stopMotion() =
     ## Anchors manual scrolling and selection at the nearest displayed row.
-    scroll += round(visibleLag)
+    scroll = clamp(scroll + round(visibleLag), 0.0'f, vt.historyLen.float32)
     visibleLag = 0
     reset(motion)
 
@@ -535,21 +508,34 @@ proc run*(
       selection.head = mouseIndex()
       dirty = true
 
+  window.onButtonRelease = proc(button: Button) =
+    if button == MouseLeft:
+      selection.finishDrag(vt, scroll.int)
+      dirty = true
+
   window.onButtonPress = proc(button: Button) =
     ## Routes shortcuts, including bracketed paste when the shell requests it.
     let
       shift = window.buttonDown[KeyLeftShift] or
         window.buttonDown[KeyRightShift]
       clipboard = super() or (control() and shift)
+      windowsCtrl = defined(windows) and control() and
+        not (window.buttonDown[KeyLeftAlt] or window.buttonDown[KeyRightAlt])
     if button == MouseLeft:
       stopMotion()
       let index = mouseIndex()
       selection = Selection(anchor: index, head: index)
       dirty = true
-    elif button == KeyC and clipboard:
-      if selection.head != selection.anchor:
-        setClipboardString(vt.selected(selection, scroll.int))
-    elif button == KeyV and clipboard:
+    elif button == KeyC and (clipboard or windowsCtrl):
+      let text = selection.selectedText(vt, scroll.int)
+      if text.len > 0:
+        when defined(windows):
+          setClipboardString(text.replace("\n", "\r\n"))
+        else:
+          setClipboardString(text)
+      elif not clipboard:
+        send("\x03")
+    elif button == KeyV and (clipboard or windowsCtrl):
       let text = getClipboardString().replace("\r\n", "\n").replace('\n', '\r')
       if vt.bracketedPaste:
         send("\e[200~" & text.replace("\e", "") & "\e[201~")
@@ -595,10 +581,11 @@ proc run*(
       let data = pty.read()
       if data.len == 0:
         break
-      selection = Selection()
       pty.send(vt.input(data))
       let now = getMonoTime()
-      if scroll.int == 0 and not window.buttonDown[MouseLeft]:
+      if selection.anchor != selection.head or window.buttonDown[MouseLeft]:
+        selection.trackOutput(vt, scroll)
+      elif scroll.int == 0:
         motion.advance(vt.scrollChange, vt.historyLen, now)
       dirty = true
       if now - started >= OutputBudget:
